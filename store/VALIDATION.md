@@ -1,6 +1,12 @@
-# Validation record — 23 October 2026
+# Validation record
 
 This records development checks, not commercial store readiness.
+
+## Preview 1.0.12 empty Done records zero
+
+Done remains enabled without a typed total or recorded dart in the keypad, exact-hit X01 view and dartboard calculator. Empty/cleared input becomes three misses, with zero credited points and correct X01/Count Up averages. X01 saves and changes player once. Partial turns keep their existing hits; numeric Done can also finish those turns. Other modes can end an untouched turn while applying their own missed-turn rules, including Halve-it and Golf.
+
+Local validation passed: 77 unit tests, all eight browser suites, syntax checks, web export, Android debug/unsigned release APK/AAB builds, and lint (0 errors, 2 existing warnings). Focused visit checks cover blank/cleared/backspaced totals, keyboard Enter, pending/unconfirmed hits, empty board/numeric calculators, last-dart Undo back to empty, partial X01/Count Up turns, failed-save retry, Undo/reload, all 12 mode calculators and all 12 empty turn finishes. The tagged APK must also pass Android 15/16 zero-entry checks on all four X01 entry paths before publication.
 
 ## Preview 1.0.11 live calculator total
 

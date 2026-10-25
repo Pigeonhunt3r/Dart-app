@@ -33,7 +33,7 @@ assert.equal(await page.locator('#calculator svg').count(),1);
 for(const digit of ['1','8','1'])await page.locator(`[data-score-digit="${digit}"]`).click();
 await page.locator('#score-done').click();assert.match(await page.locator('#score-error').innerText(),/180/);
 assert.equal(await page.locator('.active-player > strong').innerText(),'501');
-await page.locator('[data-score-digit=C]').click();assert.equal(await page.locator('#score-display').innerText(),'0');assert.equal(await page.locator('#score-done').isDisabled(),true);
+await page.locator('[data-score-digit=C]').click();assert.equal(await page.locator('#score-display').innerText(),'0');assert.equal(await page.locator('#score-done').isDisabled(),false);
 for(const digit of ['1','0','5','⌫','0'])await page.locator(`[data-score-digit="${digit}"]`).click();
 assert.match(await page.locator('#score-done').innerText(),/100/);
 assert.equal(await page.locator('.active-player > strong').innerText(),'501');

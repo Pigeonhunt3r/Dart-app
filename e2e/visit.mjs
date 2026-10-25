@@ -11,6 +11,56 @@ const fail=value=>page.evaluate(value=>sessionStorage.setItem('fail',value?'yes'
 await page.locator('[data-mode=x01]').click();
 await page.locator('[name=player]').nth(0).fill('Alex');await page.locator('[name=player]').nth(1).fill('Bo');
 await page.locator('.start-button').click();
+// Blank Done confirms a zero-point visit rather than requiring a typed zero.
+async function zeroVisit(act){
+ const before=await saved();await act();const after=await saved();
+ assert.equal(after.game.active,1);assert.equal(after.game.players[0].score,501);
+ assert.deepEqual(after.game.players[0].scoringStats,{points:0,darts:3});
+ assert.equal(after.game.darts.length,0);assert.equal(after.game.lastVisit.total,0);
+ assert.equal(after.game.lastVisit.bust,false);assert.equal(after.history.length,before.history.length+1);
+ assert.match(await page.locator('#visit-feedback').innerText(),/Alex scored 0/);
+ await page.reload();assert.deepEqual(await saved(),after);
+ await page.locator('#undo').click();assert.deepEqual(await saved(),before);
+}
+assert.equal(await page.locator('#score-done').isEnabled(),true);
+assert.match(await page.locator('#score-done').innerText(),/0 points/);
+await zeroVisit(()=>page.locator('#score-done').click());
+await zeroVisit(async()=>{
+ for(const digit of ['1','2','C'])await page.locator(`[data-score-digit="${digit}"]`).click();
+ await page.locator('#score-done').click();
+});
+await zeroVisit(async()=>{
+ await page.locator('[data-score-digit="5"]').click();await page.locator('[data-score-digit="⌫"]').click();
+ await page.locator('#score-done').click();
+});
+await zeroVisit(async()=>{await page.evaluate(()=>document.activeElement.blur());await page.keyboard.press('Enter');});
+await zeroVisit(async()=>{await page.locator('#hits-tab').click();await page.locator('#finish-turn').click();});
+await zeroVisit(async()=>{
+ await page.locator('#hits-tab').click();await page.locator('[data-hit="20"]').click();
+ await page.locator('#finish-turn').click(); // An unconfirmed selection is not a recorded hit.
+});
+for(const method of ['board','total']){
+ await zeroVisit(async()=>{
+  await page.locator('#calculator').click();if(method==='total')await page.locator('#total-tab').click();
+  assert.equal(await page.locator('#calculator-done').isEnabled(),true);
+  await page.locator('#calculator-done').click();
+ });
+}
+await zeroVisit(async()=>{
+ await page.locator('#calculator').click();await page.locator('[data-board-n="20"][data-board-m="3"]').click();
+ await page.locator('#calculator-undo').click();await page.locator('#calculator-done').click();
+});
+// A failed zero-point save stays available for a single successful retry.
+for(const modal of [false,true]){
+ const before=await saved();if(modal)await page.locator('#calculator').click();
+ await fail(true);await page.locator(modal?'#calculator-done':'#score-done').click();
+ assert.deepEqual(await saved(),before);
+ assert.match(await page.locator(modal?'.calculator-error':'.storage-warning').innerText(),/could not be saved/);
+ await fail(false);await page.locator(modal?'#calculator-done':'#score-done').click();
+ assert.equal((await saved()).game.active,1);assert.equal((await saved()).history.length,1);
+ assert.deepEqual((await saved()).game.players[0].scoringStats,{points:0,darts:3});
+ await page.locator('#undo').click();assert.deepEqual(await saved(),before);
+}
 // A partial dartboard visit is one atomic action including the player handoff.
 await page.locator('#calculator').click();await page.locator('[data-board-n="20"][data-board-m="3"]').click();
 await fail(true);await page.locator('#calculator-done').click();
@@ -30,7 +80,7 @@ await page.locator('#undo').click();assert.equal((await saved()).game.active,1);
 await page.locator('#undo').click();assert.equal((await saved()).game.active,0);assert.equal((await saved()).game.players[0].score,501);
 // A visible Done ends exact-hit input too, including if the user switches tabs.
 await throwHit(page,20,3);await page.locator('#score-tab').click();assert.match(await page.locator('.input-hint').first().innerText(),/Press Done/);
-await page.locator('#finish-turn').click();assert.equal((await saved()).game.active,1);assert.equal((await saved()).game.players[0].score,441);
+assert.equal(await page.locator('#score-done').isEnabled(),true);await page.locator('#score-done').click();assert.equal((await saved()).game.active,1);assert.equal((await saved()).game.players[0].score,441);
 assert.equal(await page.locator('#next').count(),0);
 // Reaching 141 naturally gives three legal choices, and winning Done keeps the winner.
 await page.locator('#undo').click();await page.locator('#undo').click();
@@ -40,6 +90,35 @@ await page.locator('#calculator').click();
 for(const[n,m]of [[20,3],[19,3],[12,2]])await page.locator(`[data-board-n="${n}"][data-board-m="${m}"]`).click();
 await page.locator('#calculator-done').click();await page.locator('.winner').waitFor();
 data=await saved();assert.deepEqual(data.game.winner,[0]);assert.equal(data.game.active,0);assert.equal(data.game.players[0].score,0);
+// All modes can finish an untouched turn; missed-turn rules still apply.
+for(const mode of ['x01','cricket','cutthroat','around','clock','shanghai','halve','countup','baseball','killer','elimination','golf']){
+ await page.evaluate(()=>sessionStorage.removeItem('game'));await page.reload();
+ await page.locator(`[data-mode="${mode}"]`).click();
+ await page.locator('[name=player]').nth(0).fill('Alex');await page.locator('[name=player]').nth(1).fill('Bo');
+ await page.locator('.start-button').click();const before=await saved();
+ await page.locator('#calculator').click();await page.locator('#calculator-done').click();
+ assert.equal((await saved()).game.active,mode==='x01'?1:0);
+ assert.equal((await saved()).history.length,1);
+ assert.equal((await saved()).game.players[0].score,before.game.players[0].score);
+ assert.deepEqual((await saved()).game.players[0].marks,before.game.players[0].marks);
+ await page.locator('#undo').click();assert.deepEqual(await saved(),before);
+ if(mode==='countup'){
+  await throwHit(page,20,3);await page.locator('#score-tab').click();
+  assert.equal(await page.locator('#score-done').isEnabled(),true);await page.locator('#score-done').click();
+  assert.equal((await saved()).game.active,1);assert.equal((await saved()).game.players[0].score,60);
+  assert.deepEqual((await saved()).game.players[0].scoringStats,{points:60,darts:3});
+  await page.locator('#undo').click();await page.locator('#undo').click();assert.deepEqual(await saved(),before);
+ }
+ const done=page.locator(mode==='x01'||mode==='countup'?'#score-done':'#next');
+ assert.equal(await done.isEnabled(),true);await done.click();
+ if(mode==='countup'){
+  assert.deepEqual((await saved()).game.players[0].scoringStats,{points:0,darts:3});
+  assert.equal(await page.locator('#score-done').isEnabled(),true);await page.locator('#score-done').click();
+ }
+ const after=await saved();assert.equal(after.game.active,1);assert.equal(after.game.darts.length,0);
+ assert.equal(after.game.players[0].score,mode==='x01'?501:mode==='halve'?20:mode==='golf'?5:0);
+ if(mode!=='countup'){await page.locator('#undo').click();assert.deepEqual(await saved(),before);}
+}
 assert.deepEqual(errors,[]);
-console.log('Visit checks passed: one-save Done handoff, partial board entries, failed-save draft/retry, reload, score/player undo, Bust, exact-hit Done, three checkout options and winning result.');
+console.log('Visit checks passed: empty/cleared/keyboard/exact/calculator Done, zero-point averages, all-mode missed turns, zero-save retry, one-save Done handoff, partial board entries, failed-save draft/retry, reload, score/player undo, Bust, exact-hit Done, three checkout options and winning result.');
 await browser.close();

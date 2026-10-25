@@ -213,6 +213,23 @@ try{
   assert.equal(await cdp.evaluate("document.querySelector('.match-score-strip').getBoundingClientRect().bottom <= document.querySelector('.input-panel').getBoundingClientRect().top+1"),true,'Player scores must precede the input controls.');
   assert.ok((await cdp.evaluate("document.querySelector('#turn-guide')?.textContent||''")).trim(),'The match must explain the next action.');
  }
+ if(versionCode>=14){
+  stage='empty Done records zero';
+  for(const method of ['keypad','exact','board','total']){
+   let done='#score-done';
+   if(method==='exact'){await click('#hits-tab');done='#finish-turn';}
+   else if(method==='board'||method==='total'){
+    await click('#calculator');if(method==='total')await click('#total-tab');done='#calculator-done';
+   }
+   assert.equal(await cdp.evaluate(`Boolean(document.querySelector('${done}'))&&!document.querySelector('${done}').disabled`),true,'Empty Done must remain enabled.');
+   await click(done);await recordedScore(501);
+   assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).history.length'),1,'A zero-point visit must be one saved action.');
+   assert.deepEqual(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.lastVisit'),{player:0,name:'Player 1',score:501,total:0,bust:false});
+   await click('#undo');await activeScore(501);await averageStats(0,0,0);
+   assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.active'),0,'Undo must restore the player before the empty visit.');
+   await click('#score-tab');
+  }
+ }
  await click('#calculator');
  if(versionCode>=13)assert.equal(await cdp.evaluate("document.querySelector('#calculator-total').textContent.trim()"),'0');
  await click('[data-board-n="20"][data-board-m="3"]');
