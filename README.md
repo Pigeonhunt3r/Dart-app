@@ -80,7 +80,7 @@ Android lint er aktiveret uden baseline eller deaktiverede fejl. Toolchain-scrip
 
 X01 and Count Up open with a regular **0–9 number pad** on the scoring screen. Enter the points scored in the turn (0–180), use Clear or backspace to correct them, then press **Done**. A total is a full turn and can only be entered before any individual darts have been recorded. A double-out finish asks what the final dart hit; an invalid finish is a Bust.
 
-The **Dart hits** view uses repeated target taps instead of separate Single, Double and Triple buttons. Tap a number once for single, twice for double or three times for triple, then press **Add dart**. The selected dart is a preview until confirmed. A fourth tap returns to single. Bull cycles between 25 and Bullseye (50), and Miss records zero. The next dart starts with a fresh selection, including when it hits the same number. Extended Cricket shows nine scoring rows, with Double and Triple before Bull. Choose whether a dart counts toward its number or its separate Double/Triple row, then select the actual numbered field when using a category row. Classic Cricket keeps the original seven rows. All target-based modes keep exact field information so marks, closures and wins remain correct.
+The **Dart hits** view uses repeated target taps instead of separate Single, Double and Triple buttons. Tap a number once for single, twice for double or three times for triple, then press **Add dart**. The selected dart is a preview until confirmed. A fourth tap returns to single. Bull cycles between 25 and Bullseye (50), and Miss records zero. The next dart starts with a fresh selection, including when it hits the same number. Extended Cricket shows nine scoring rows, with Double and Triple before Bull. Choose whether a dart counts toward its number or its separate Double/Triple row, then press Add dart; Double and Triple need no number and award closing marks only. Classic Cricket keeps the original seven rows. All target-based modes keep exact field information so marks, closures and wins remain correct.
 
 Tap the **dartboard icon** to open the hit calculator. Choose the exact single, double or triple field on the board, or use the large Bull/Miss buttons, review the dart previews, and press **Done**. Closing this calculator discards its unconfirmed draft. It also has a numeric-total tab for X01 and Count Up. **Bust** in X01/Elimination cancels the whole turn, including any opponent resets.
 
@@ -88,16 +88,16 @@ Every game card has an **ⓘ** rulebook with the aim, rules and an example. X01 
 
 ## GitHub-builds og testdownloads
 
-Kildekode, Gradle-wrapper, lokale skrifter/licenser, tests og vejledninger ligger i dette repository. `downloads/v1.0.13-alpha.1/` indeholder den versionslåste Preview-APK og en web-ZIP, så de kan hentes direkte fra GitHub uden en appbutik.
+Kildekode, Gradle-wrapper, lokale skrifter/licenser, tests og vejledninger ligger i dette repository. `downloads/v1.0.14-alpha.1/` indeholder den versionslåste Preview-APK og en web-ZIP, så de kan hentes direkte fra GitHub uden en appbutik.
 
 GitHub Actions-workflowen bygger og tester ved pushes til `main` og ved pull requests. `v*-alpha.*`-tags udløser desuden en test-prerelease med APK, web-ZIP og checksums, hvis repositoryets Actions og tokenrettigheder tillader det. Et push eller et tag beviser ikke, at workflowen er gennemført; se Actions-resultatet. Ingen Play Store-, App Store- eller hjemmesideudgivelse udføres.
 
-Efter et lokalt Android-build oprettes en ny, versionslåst Preview-download med `npm run package:downloads -- --create-snapshot v1.0.13-alpha.1` (vælg et nyt tag for næste version). Kontroller den med `--verify-snapshot <tag>`. Udgivelsesworkflowen bruger `--publish-snapshot <tag>` til at kopiere de eksakte signerede filer og afviser ændrede certifikater eller forældede kildefiler. Eksisterende snapshots overskrives ikke.
+Efter et lokalt Android-build oprettes en ny, versionslåst Preview-download med `npm run package:downloads -- --create-snapshot v1.0.14-alpha.1` (vælg et nyt tag for næste version). Kontroller den med `--verify-snapshot <tag>`. Udgivelsesworkflowen bruger `--publish-snapshot <tag>` til at kopiere de eksakte signerede filer og afviser ændrede certifikater eller forældede kildefiler. Eksisterende snapshots overskrives ikke.
 
 
 ## Android-installation og lokal lagring
 
-De oprindelige to testdownloads havde samme app-ID og forskellige debug-signaturer. De kan ikke installeres oven på hinanden. Den nye testapp hedder **Oche Club Preview**, har ID `dk.pigeonarmy.ocheclub.preview`, versionCode 15 og versionName `1.0.13-preview`. Den kan installeres ved siden af den gamle app uden at slette dens data. Produktions-ID'et er fortsat `dk.pigeonarmy.ocheclub`.
+De oprindelige to testdownloads havde samme app-ID og forskellige debug-signaturer. De kan ikke installeres oven på hinanden. Den nye testapp hedder **Oche Club Preview**, har ID `dk.pigeonarmy.ocheclub.preview`, versionCode 16 og versionName `1.0.14-preview`. Den kan installeres ved siden af den gamle app uden at slette dens data. Produktions-ID'et er fortsat `dk.pigeonarmy.ocheclub`.
 
 Preview-signerens offentlige certifikatfingeraftryk ligger i `android/preview-signing-cert.sha256`. Den private nøgle ligger uden for Git og skal bevares sikkert af udgiveren. En ny tilfældig nøgle bliver afvist ved oprettelse af offentlige previews; CI må gerne bygge med sin egen midlertidige debug-nøgle, men den build erstatter ikke den versionslåste download.
 
@@ -129,7 +129,7 @@ All player scores appear above score entry, with the active player highlighted. 
 
 Fresh Around the World games use the extended variant: hit the current numbered target to advance one/two/three numbers for single/double/triple, stopping at the separate Double stage. Finish with any numbered double (D1–D20), any numbered triple (T1–T20), then Bull or Bullseye. Those three stages must be completed in order; Bullseye does not satisfy the numbered Double stage. Classic mode advances one target per hit and goes directly from 20 to Bull.
 
-Fresh Cricket and Cut-throat games use nine rows: 20–15, Double, Triple and Bull. Each row needs three marks. A D20 can count as two marks on 20 **or** one mark on Double; one dart credits one row. Three numbered doubles close Double, and three numbered triples close Triple. Extra category hits use the actual field value while an opponent has that category open, either adding your points in Cricket or penalty points in Cut-throat. Bullseye gives two Bull marks. Classic mode has the original numbers and Bull only.
+Fresh Cricket and Cut-throat games use nine rows: 20–15, Double, Triple and Bull. Each row needs three marks. A D20 can count as two marks on 20 **or** one mark on Double; one dart credits one row. Three numbered doubles close Double, and three numbered triples close Triple. The separate Double and Triple buttons award closing marks only, with no extra points. Extra hits on numbered rows and Bull still score normally while an opponent has that row open. Bullseye gives two Bull marks. Classic mode has the original numbers and Bull only.
 
 The setup screen offers Extended and Classic rules. Existing saved games with no variant setting retain Classic rules, including undo and rematch, so an update does not change a match already underway.
 
@@ -172,3 +172,8 @@ Done is available without entering a score in the regular keypad, exact-hit X01 
 ## Cricket scoreboard placement (Preview 1.0.13)
 
 Cricket and Cut-throat Cricket display their target/marks table directly below the player cards and above turn guidance and score entry. The table spans the content width on phones and larger screens. Classic and Extended variants use the same placement.
+
+
+## Scrollable Cricket status and direct closing marks (Preview 1.0.14)
+
+Cricket/Cut-throat keep the scoreboard below the players in a bounded area that scrolls vertically and horizontally. Player headings and target labels stay visible while scrolling. Selecting, adding and undoing darts preserve both scroll positions. Choose Double or Triple, then Add dart, without choosing a number; three hits close the row and further hits give no points. The calculator offers the same direct one-mark buttons. Numbered targets and Bull retain normal scoring; Classic Cricket retains its seven rows. English/Danish rules and guidance explain this variant.

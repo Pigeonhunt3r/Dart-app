@@ -40,13 +40,14 @@ export function guidance(game){
    const label=cricketLabel(next),marks=3-(player.marks[next]||0);
    result.target=t('Close {target}',{target:label});
    result.detail=marks===1?t('1 more mark needed on {target}.',{target:label}):t('{marks} more marks needed on {target}.',{marks,target:label});
-   result.detail+=' '+(next==='double'?t('Each numbered double hit adds one mark to Double.'):next==='triple'?t('Each numbered triple hit adds one mark to Triple.'):next===25?t('Bull scores one mark; Bullseye scores two.'):t('Singles add one mark, doubles two and triples three.'));
+   result.detail+=' '+(next==='double'?t('Choose Double and add the dart for one closing mark; no number is needed.'):next==='triple'?t('Choose Triple and add the dart for one closing mark; no number is needed.'):next===25?t('Bull scores one mark; Bullseye scores two.'):t('Singles add one mark, doubles two and triples three.'));
    if(isExtendedCricket(game))result.detail+=' '+t('A double or triple counts toward one row only. Choose its row before adding the dart.');
+   if(isExtendedCricket(game))result.detail+=' '+t('Double and Triple rows award closing marks only.');
    if(isExtendedCricket(game)&&next!==25)result.detail+=' '+t('Double and Triple are separate required targets above Bull.');
   }else{
-   const open=targets.filter(value=>game.players.some((other,index)=>index!==game.active&&(other.marks[value]||0)<3)).map(cricketLabel).join(', ');
-   result.target=game.mode==='cutthroat'?t('Add penalty points'):t('Take the scoring lead');
-   result.detail=game.mode==='cutthroat'?t('Your targets are closed. Hit targets opponents still have open to raise their penalty points: {targets}.',{targets:open}):t('Your targets are closed. Score on targets opponents still have open until your score is highest or tied: {targets}.',{targets:open});
+   const open=targets.filter(value=>typeof value==='number').filter(value=>game.players.some((other,index)=>index!==game.active&&(other.marks[value]||0)<3)).map(cricketLabel).join(', ');
+   result.target=open?(game.mode==='cutthroat'?t('Add penalty points'):t('Take the scoring lead')):t('Scoring targets closed');
+   result.detail=open?(game.mode==='cutthroat'?t('Your targets are closed. Hit targets opponents still have open to raise their penalty points: {targets}.',{targets:open}):t('Your targets are closed. Score on targets opponents still have open until your score is highest or tied: {targets}.',{targets:open})):t('All scoring targets are closed. Use End turn to continue.');
   }
  }else if(game.mode==='around'){
   const extended=isExtendedAround(game),progress=player.progress;

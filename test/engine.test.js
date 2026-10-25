@@ -138,12 +138,57 @@ test('extended Cricket requires Double and Triple closures as well as numbers an
  for(let i=0;i<3;i++)visit(8,3,'triple');
  assert.equal(s.players[0].marks.triple,3);assert.deepEqual(s.winner,[0]);
 });
-test('extended Cricket scores extra category hits using the actual field value',()=>{
+test('extended Cricket categories award closing marks without extra points',()=>{
  let s=g('cricket');s.players[0].marks.double=3;
- s=throwDart(s,7,2,'double');assert.equal(s.players[0].score,14);assert.equal(s.players[0].marks[7]||0,0);
- s.players[1].marks.double=3;s=throwDart(s,20,2,'double');assert.equal(s.players[0].score,14);
+ s=throwDart(s,7,2,'double');assert.equal(s.players[0].score,0);assert.equal(s.players[0].marks[7]||0,0);
+ s.players[1].marks.double=3;s=throwDart(s,20,2,'double');assert.equal(s.players[0].score,0);
  let cut=createGame('cutthroat',['A','B','C']);cut.players[0].marks.triple=3;cut.players[2].marks.triple=3;
- cut=throwDart(cut,9,3,'triple');assert.equal(cut.players[0].score,0);assert.equal(cut.players[1].score,27);assert.equal(cut.players[2].score,0);
+ cut=throwDart(cut,9,3,'triple');assert.equal(cut.players[0].score,0);assert.equal(cut.players[1].score,0);assert.equal(cut.players[2].score,0);
+});
+test('numberless Cricket ring hits close exactly one row without inventing a field',()=>{
+ for(const mode of ['cricket','cutthroat']){
+  const before=createGame(mode,['A','B']),snapshot=structuredClone(before);
+  let s=throwDart(before,null,2,'double');
+  assert.deepEqual(before,snapshot);assert.equal(s.players[0].marks.double,1);
+  assert.equal(s.players[0].marks[20]||0,0);assert.equal(s.players[0].score,0);
+  assert.deepEqual(s.darts[0],{n:null,m:2,category:'double',anyRing:'double'});
+  assert.equal(points(s.darts[0]),0);assert.equal(dartLabel(s.darts[0]),'Double');
+  s=throwDart(s,null,3,'triple');assert.equal(s.players[0].marks.triple,1);
+  assert.equal(dartLabel(JSON.parse(JSON.stringify(s)).darts[1]),'Triple');
+  assert.equal(s.players[1].score,0);
+ }
+});
+test('numberless category hits cap closures at three while ordinary Cricket still scores',()=>{
+ for(const mode of ['cricket','cutthroat']){
+  let s=createGame(mode,['A','B']);
+  for(let i=0;i<4;i++)s=endTurn(throwDart(s,null,2,'double'));
+  assert.equal(s.players[0].marks.double,2);assert.equal(s.players[1].marks.double,2);
+  s.players[0].marks.double=3;s.players[0].marks.triple=3;
+  s=throwDart(s,null,2,'double');s=throwDart(s,null,3,'triple');
+  assert.equal(s.players[0].marks.double,3);assert.equal(s.players[0].marks.triple,3);
+  assert.equal(s.players[0].score,0);assert.equal(s.players[1].score,0);
+  s.players[0].marks[20]=3;s=throwDart(s,20,3);
+  assert.equal(s.players[mode==='cricket'?0:1].score,60);
+ }
+});
+test('numberless Double and Triple closures are required for an extended Cricket win',()=>{
+ let s=createGame('cricket',['A']);
+ for(const n of [20,19,18,17,16,15])s=endTurn(throwDart(s,n,3));
+ s=endTurn(throwDart(s,25,2));s=endTurn(throwDart(s,25));
+ for(let i=0;i<3;i++)s=endTurn(throwDart(s,null,2,'double'));
+ assert.equal(s.winner,null);assert.equal(s.players[0].marks.double,3);
+ for(let i=0;i<3;i++)s=endTurn(throwDart(s,null,3,'triple'));
+ assert.deepEqual(s.winner,[0]);
+});
+test('numberless ring input is restricted to matching extended Cricket categories',()=>{
+ for(const [mode,options,n,m,category] of [
+  ['x01',{},null,2,'double'],['around',{},null,2,'double'],
+  ['cricket',{cricketVariant:'classic'},null,2,'double'],
+  ['cutthroat',{cricketVariant:'classic'},null,3,'triple'],
+  ['cricket',{},null,1,'double'],['cricket',{},null,3,'double'],
+  ['cricket',{},null,2,'triple'],['cricket',{},null,2,'number'],
+  ['cricket',{},undefined,2,'double']
+ ])assert.throws(()=>throwDart(createGame(mode,['A','B'],options),n,m,category));
 });
 test('Cricket categories reject incorrect rings, Bull and classic variants',()=>{
  for(const [n,m,category]of [[20,1,'double'],[20,3,'double'],[20,2,'triple'],[25,2,'double'],[0,1,'double'],[20,2,'unknown']]){

@@ -1,11 +1,11 @@
 # Oche Club Preview downloads
 
-Use **Oche Club Preview 1.0.13** package:
+Use **Oche Club Preview 1.0.14** package:
 
-- [Download Android Preview APK](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.13-alpha.1/OcheClub-1.0.13-preview.apk)
-- [Download web ZIP](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.13-alpha.1/OcheClub-web.zip)
-- [Checksums](v1.0.13-alpha.1/SHA256SUMS.txt)
-- [Build identity and public signing-certificate fingerprint](v1.0.13-alpha.1/BUILD_INFO.json)
+- [Download Android Preview APK](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.14-alpha.1/OcheClub-1.0.14-preview.apk)
+- [Download web ZIP](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.14-alpha.1/OcheClub-web.zip)
+- [Checksums](v1.0.14-alpha.1/SHA256SUMS.txt)
+- [Build identity and public signing-certificate fingerprint](v1.0.14-alpha.1/BUILD_INFO.json)
 - [Test-release notes](../store/TEST_RELEASE.md)
 
 Preview uses `dk.pigeonarmy.ocheclub.preview`, a separate ID from the earlier app, and displays **Oche Club Preview** on Android. It can be installed alongside an older Oche Club copy without deleting its saved games. The two apps have separate local storage.
@@ -16,7 +16,7 @@ The APK is a debug development build for personal testing. The versioned APK is 
 
 The web ZIP needs HTTPS hosting before browser installation on Android or Safari → Add to Home Screen on iPhone. A native iPhone application is a later milestone.
 
-[GitHub test release](https://github.com/Pigeonhunt3r/Dart-app/releases/tag/v1.0.13-alpha.1) · [Build and native-install results](https://github.com/Pigeonhunt3r/Dart-app/actions)
+[GitHub test release](https://github.com/Pigeonhunt3r/Dart-app/releases/tag/v1.0.14-alpha.1) · [Build and native-install results](https://github.com/Pigeonhunt3r/Dart-app/actions)
 
 Version 1.0.2 added acknowledged Android disk saves so the latest score survives an abrupt process stop. The generic Samsung fresh-install error has not yet been reproduced on the user’s phone; no existing-install signature conflict is assumed.
 
@@ -41,3 +41,5 @@ Version 1.0.11 makes the calculator total visible while entering hits: a large s
 Version 1.0.12 enables Done on empty keypad/exact X01/calculator entries. Empty or cleared input counts as three misses and zero points, with the usual X01 player handoff, averages, Undo and save-retry protection. Untouched turns can also be ended in other modes according to their missed-turn rules.
 
 Version 1.0.13 moves the Cricket/Cut-throat scoreboard directly below the players, above guidance and scoring controls, in both Classic and Extended variants.
+
+Version 1.0.14 gives Cricket a bounded scoreboard with vertical/horizontal scrolling, pinned headings/targets and preserved scroll position. Double/Triple entry now needs no number in either scoring view or calculator: one closing mark per hit, three to close, no extra points. Numbered rows and Bull score normally.

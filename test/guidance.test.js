@@ -30,7 +30,7 @@ test('extended Cricket guidance lists required Double and Triple targets above B
  const game=make('cricket',{cricketVariant:'extended'});
  for(const n of [20,19,18,17,16,15])game.players[0].marks[n]=3;
  assert.equal(guidance(game).target,'Close Double');
- game.players[0].marks.double=2;assert.match(guidance(game).detail,/1 more mark needed on Double/);assert.match(guidance(game).detail,/one row only/);assert.match(guidance(game).detail,/numbered double/);
+ game.players[0].marks.double=2;assert.match(guidance(game).detail,/1 more mark needed on Double/);assert.match(guidance(game).detail,/one row only/);assert.match(guidance(game).detail,/no number is needed/);assert.match(guidance(game).detail,/closing marks only/);
  game.players[0].marks.double=3;assert.equal(guidance(game).target,'Close Triple');
  game.players[0].marks.triple=3;assert.equal(guidance(game).target,'Close Bull');
  const classic=make('cricket',{cricketVariant:'classic'});
@@ -43,7 +43,7 @@ test('closed Cricket targets lead to points instructions while behind',()=>{
   const game=make(mode,{cricketVariant:'extended'});
   for(const key of [20,19,18,17,16,15,'double','triple',25])game.players[0].marks[key]=3;
   game.players[0].score=mode==='cricket'?0:40;game.players[1].score=mode==='cricket'?40:0;
-  const guide=guidance(game);assert.match(guide.detail,/opponents still have open/);assert.match(guide.detail,/Double/);
+  const guide=guidance(game);assert.match(guide.detail,/opponents still have open/);assert.doesNotMatch(guide.detail,/Double|Triple/);assert.match(guide.detail,/20/);
  }
 });
 
@@ -88,4 +88,15 @@ test('Bust and completed-game instructions replace normal targeting',()=>{
  assert.match(guidance(busted).title,/Bust/);assert.match(guidance(busted).detail,/Scores are back/);assert.equal(guidance(busted).action,'Done');
  const won=make('around');won.winner=[0];
  assert.match(guidance(won).title,/Alex wins/);assert.equal(guidance(won).target,'Game complete');assert.equal(guidance(won).action,'Rematch or another mode');
+});
+
+
+test('Cricket guidance offers End turn when only non-scoring closing rows remain',()=>{
+ for(const mode of ['cricket','cutthroat']){
+  const game=make(mode,{cricketVariant:'extended'});
+  for(const player of game.players)for(const n of [20,19,18,17,16,15,25])player.marks[n]=3;
+  game.players[0].marks.double=3;game.players[0].marks.triple=3;
+  game.players[mode==='cricket'?1:0].score=40;
+  const guide=guidance(game);assert.equal(guide.target,'Scoring targets closed');assert.match(guide.detail,/Use End turn/);
+ }
 });

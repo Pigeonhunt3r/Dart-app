@@ -397,12 +397,26 @@ try{
   const rows=await cdp.evaluate("[...document.querySelectorAll('.cricket-scroll tbody tr>th')].map(row=>row.textContent.trim())");
   assert.equal(rows.length,9);assert.match(rows[6],/Double/i);assert.match(rows[7],/Triple/i);assert.match(rows[8],/Bull/i);
   await click('[data-hit="double"]');
-  assert.equal(await cdp.evaluate("document.querySelector('#add-dart').disabled"),true,'Category entry must require an actual numbered field.');
-  await cdp.evaluate("(()=>{const select=document.querySelector('#category-number');select.value='20';select.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  if(versionCode>=16){
+   assert.equal(await cdp.evaluate("document.querySelectorAll('#category-number').length"),0,'Cricket ring marks must not ask for a number.');
+   assert.equal(await cdp.evaluate("document.querySelector('#add-dart').disabled"),false,'A Double selection must be ready to add.');
+   assert.equal(await cdp.evaluate("(()=>{const e=document.querySelector('.cricket-scroll');e.scrollTop=e.scrollHeight;return e.scrollTop>0&&e.clientHeight<=300;})()"),true,'The Cricket scoreboard must scroll in a bounded panel.');
+  }else{
+   assert.equal(await cdp.evaluate("document.querySelector('#add-dart').disabled"),true,'Category entry must require an actual numbered field.');
+   await cdp.evaluate("(()=>{const select=document.querySelector('#category-number');select.value='20';select.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  }
   await click('#add-dart');
   const categoryState=await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game');
   assert.equal(categoryState.players[0].marks.double,1);assert.equal(categoryState.players[0].marks[20]||0,0,'A category hit must not also count toward its number.');
   await click('#undo');assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.players[0].marks.double||0'),0);
+  if(versionCode>=16){
+   await click('#calculator');
+   await cdp.evaluate("(()=>{const e=document.querySelector('#calculator-credit');e.value='triple';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+   await click('#calculator-ring');await click('#calculator-done');
+   assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.players[0].marks.triple'),1);
+   assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.darts[0].n'),null);
+   await click('#undo');
+  }
   console.log('Native guided-variant checks passed: all scores on top, per-mode guidance, accelerated Around route and Double/Triple/Bull finish, nine Cricket targets and exclusive category credit.');
  }
  if(averages){

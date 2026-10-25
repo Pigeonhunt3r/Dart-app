@@ -2,6 +2,14 @@
 
 This records development checks, not commercial store readiness.
 
+## Preview 1.0.14 scrollable Cricket and numberless closing marks
+
+Cricket/Cut-throat use a bounded target table with vertical/horizontal scrolling, sticky player headings and target labels, keyboard focus, a scroll hint, and scroll positions preserved through selection, scoring and Undo. Double/Triple can be recorded without a number in both the main input and calculator. Each hit credits one closing mark to its selected row, capped at three. Extra category hits award no points or penalties; numbered targets and Bull retain normal scoring. English/Danish rules, examples and guidance describe the closing-only rows and avoid suggesting them as scoring targets.
+
+Local validation passed: 82 unit tests and all eight browser suites; syntax, web export, Android debug/unsigned release APK/AAB builds, and lint (0 errors, 2 existing warnings). Unit coverage includes numberless validation, immutable states/serialized labels, exclusive row credit, closure caps, no extra category points, normal numeric scoring, required closures and correct guidance when no scoring target remains. Browser checks exercise real vertical/horizontal scrolling, sticky labels, numberless inline/calculator input, draft behavior, Undo/reload, full wins and eight-player scroll preservation without page overflow. English/Danish mobile screenshots were inspected; the English screenshots are `store/screenshots/1.0.14-cricket.png` and `store/screenshots/1.0.14-cricket-calculator.png`.
+
+The immutable snapshot verifies the existing Preview signing certificate and exact assets. Tagged APK publication requires Android 15/16 checks, including bounded native Cricket scrolling and direct Double/Triple entry through the actual WebView.
+
 ## Preview 1.0.13 Cricket scoreboard placement
 
 Cricket and Cut-throat Cricket now show their marks table directly beneath the player cards and above guidance and score entry. The table occupies the full content width on small and large screens. Existing target rows, marks, scoring and saved-game behavior are unchanged.

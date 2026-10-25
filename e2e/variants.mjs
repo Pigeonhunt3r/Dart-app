@@ -14,8 +14,8 @@ async function solo(mode,variant='extended'){
  await page.locator('#remove-player').click();await page.locator('[name=player]').fill('A');await page.locator('.start-button').click();
 }
 async function visit(n,m=1){await throwHit(page,n,m);if((await state()).winner===null)await finishVisit(page);}
-async function categoryVisit(category,n){
- await page.locator(`[data-hit=${category}]`).click();await page.locator('#category-number').selectOption(String(n));await page.locator('#add-dart').click();
+async function categoryVisit(category){
+ await page.locator(`[data-hit=${category}]`).click();await page.locator('#add-dart').click();
  if((await state()).winner===null)await finishVisit(page);
 }
 async function leave(){await page.locator('#leave').click();await page.locator('#confirm-accept').click();await page.locator('.game-card').first().waitFor();}
@@ -52,19 +52,33 @@ await solo('cricket');assert.equal((await state()).options.cricketVariant,'exten
 assert.deepEqual(await page.locator('.hit-pad [data-hit]').evaluateAll(buttons=>buttons.map(button=>button.dataset.hit)),['20','19','18','17','16','15','double','triple','25']);
 const labels=await page.locator('.cricket-scroll tbody tr > th').allTextContents();
 assert.equal(labels.length,9);assert.match(labels[6],/Double/i);assert.match(labels[7],/Triple/i);assert.match(labels[8],/Bull/i);
-await page.locator('[data-hit=double]').click();assert.equal(await page.locator('#category-number').inputValue(),'');assert.equal(await page.locator('#add-dart').isDisabled(),true);
-await page.locator('#category-number').selectOption('20');await page.locator('#add-dart').click();
+const board=page.locator('.cricket-scroll');
+assert.equal(await board.getAttribute('tabindex'),'0');
+assert.ok(await board.evaluate(e=>e.scrollHeight>e.clientHeight&&e.clientHeight<=300));
+await board.hover();await page.mouse.wheel(0,200);
+await page.waitForFunction(()=>document.querySelector('.cricket-scroll').scrollTop>0);
+const boardTop=await board.evaluate(e=>e.scrollTop);
+assert.ok(await page.locator('.cricket-scroll thead th').first().evaluate(e=>{const r=e.getBoundingClientRect(),b=e.closest('.cricket-scroll').getBoundingClientRect();return Math.abs(r.top-b.top)<=2;}),'Player/target headings stay visible while the table scrolls.');
+await page.locator('[data-hit=double]').click();assert.equal(await page.locator('#category-number').count(),0);assert.equal(await page.locator('#add-dart').isEnabled(),true);
+assert.equal(await page.locator('#pending-dart').innerText(),'Double');assert.equal(await board.evaluate(e=>e.scrollTop),boardTop);
+assert.equal((await state()).players[0].marks.double||0,0);await page.locator('#add-dart').click();
+assert.equal(await board.evaluate(e=>e.scrollTop),boardTop);
 assert.equal((await state()).players[0].marks.double,1);assert.equal((await state()).players[0].marks[20]||0,0);
 await page.locator('#undo').click();assert.equal((await state()).players[0].marks.double||0,0);
 await page.locator('#calculator').click();await page.locator('#calculator-credit').selectOption('double');
-await page.locator('[data-board-n="20"][data-board-m="3"]').click();assert.ok((await page.locator('.calculator-error').innerText()).trim());
-assert.equal((await state()).players[0].marks.double||0,0);
-await page.locator('[data-board-n="20"][data-board-m="2"]').click();assert.equal((await state()).players[0].marks.double||0,0);
-await page.locator('#calculator-done').click();assert.equal((await state()).players[0].marks.double,1);assert.equal((await state()).players[0].marks[20]||0,0);
+assert.equal(await page.locator('[data-board-n]').count(),0);
+assert.match(await page.locator('#calculator-ring').innerText(),/Double.*1 closing mark/s);
+await page.locator('#calculator-ring').click();assert.equal((await state()).players[0].marks.double||0,0);
+assert.match(await page.locator('.board-preview').innerText(),/Double/);
+await page.locator('#calculator-credit').selectOption('triple');await page.locator('#calculator-ring').click();
+await page.locator('#calculator-undo').click();await page.locator('#calculator-ring').click();
+await page.locator('#calculator-done').click();assert.equal((await state()).players[0].marks.double,1);assert.equal((await state()).players[0].marks.triple,1);assert.equal((await state()).players[0].marks[20]||0,0);
+assert.equal((await state()).players[0].score,0);assert.equal((await state()).darts[0].n,null);
+await page.reload();assert.equal((await state()).players[0].marks.double,1);assert.equal((await state()).players[0].marks.triple,1);
 await page.locator('#undo').click();
 for(const n of [20,19,18,17,16,15])await visit(n,3);
-for(let i=0;i<3;i++)await categoryVisit('double',1);
-for(let i=0;i<3;i++)await categoryVisit('triple',2);
+for(let i=0;i<3;i++)await categoryVisit('double');
+for(let i=0;i<3;i++)await categoryVisit('triple');
 assert.equal((await state()).winner,null,'Bull still needs closing after all number, Double and Triple targets');
 await visit(25,2);await visit(25);await page.locator('.winner').waitFor();await page.locator('#rematch').click();
 assert.equal((await state()).options.cricketVariant,'extended');assert.equal(await page.locator('.cricket-scroll tbody tr').count(),9);await leave();
@@ -75,6 +89,20 @@ for(const n of [20,19,18,17,16,15])await visit(n,3);await visit(25,2);await visi
 await page.evaluate(()=>{const data=JSON.parse(localStorage.getItem('dartclub'));delete data.game.options.cricketVariant;for(const old of data.history)delete old.options.cricketVariant;localStorage.setItem('dartclub',JSON.stringify(data));});
 await page.reload();await page.locator('#rematch').click();assert.equal((await state()).options.cricketVariant,'classic');assert.equal(await page.locator('.cricket-scroll tbody tr').count(),7);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+// Horizontal and vertical board positions survive live scoring with eight players.
+await leave();await page.locator('[data-mode=cutthroat]').click();
+for(let i=2;i<8;i++)await page.locator('#add-player').click();
+for(let i=0;i<8;i++)await page.locator('[name=player]').nth(i).fill(`Player ${i+1} with long name`);
+await page.locator('.start-button').click();await page.setViewportSize({width:320,height:720});
+await board.hover();await page.mouse.wheel(500,200);
+await page.waitForFunction(()=>{const e=document.querySelector('.cricket-scroll');return e.scrollLeft>0&&e.scrollTop>0;});
+const position=await board.evaluate(e=>({left:e.scrollLeft,top:e.scrollTop}));
+assert.ok(await page.locator('.cricket-scroll tbody th').first().evaluate(e=>{const r=e.getBoundingClientRect(),b=e.closest('.cricket-scroll').getBoundingClientRect();return Math.abs(r.left-b.left)<=2;}),'Target labels stay visible when the player columns scroll.');
+await page.locator('[data-hit=double]').click();await page.locator('#add-dart').click();
+assert.deepEqual(await board.evaluate(e=>({left:e.scrollLeft,top:e.scrollTop})),position);
+assert.equal((await state()).players[0].marks.double,1);assert.ok((await state()).players.every(p=>p.score===0));
+await page.locator('#undo').click();assert.deepEqual(await board.evaluate(e=>({left:e.scrollLeft,top:e.scrollTop})),position);
+assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 assert.deepEqual(errors,[]);
-console.log('Variant checks passed: top player scores, multiplier-based Around jumps, separate Double/Triple/Bull finish, classic and legacy rematches, nine Cricket targets, exclusive category credit, calculator validation and full wins.');
+console.log('Variant checks passed: top player scores, multiplier-based Around jumps, separate Double/Triple/Bull finish, classic and legacy rematches, scrolling Cricket scoreboard, numberless closing marks, scroll preservation, exclusive category credit, calculator drafts, reload and full wins.');
 await browser.close();

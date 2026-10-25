@@ -68,7 +68,16 @@ dialog{width:calc(100% - 32px);max-width:570px;max-height:calc(100dvh - 36px);pa
 .turn-guide .guide-copy{grid-column:1/-1;color:var(--muted);font-size:14px;line-height:1.65;margin:0;overflow-wrap:anywhere}
 .turn-guide .guide-target{align-self:start;max-width:160px;padding:7px 10px;border:1px solid var(--accent-border);border-radius:9px;background:#2b456d;color:var(--accent);font-size:14px;font-weight:700;line-height:1.3;text-align:center;overflow-wrap:anywhere}
 .turn-guide p:last-child{margin-bottom:0}
-.cricket-scroll th,.cricket-scroll td{border-bottom-color:var(--border)}
+/* Keep the target table compact while names and targets remain visible in it. */
+.cricket-scroll{max-height:clamp(200px,32dvh,300px);overflow:auto;scrollbar-gutter:stable;border:1px solid var(--border);border-radius:10px}
+.cricket-scroll-hint{margin:0 0 9px;color:var(--muted);font-size:13px;line-height:1.5}
+.cricket-scroll table{border-collapse:separate;border-spacing:0}
+.cricket-scroll caption{padding:10px 12px 0;font-size:12px}
+.cricket-scroll th,.cricket-scroll td{min-width:72px;border-bottom-color:var(--border)}
+.cricket-scroll thead th{position:sticky;top:0;z-index:2;background:var(--panel);box-shadow:0 1px 0 var(--border)}
+.cricket-scroll tbody th,.cricket-scroll thead th:first-child{position:sticky;left:0;min-width:80px;background:var(--panel)}
+.cricket-scroll tbody th{z-index:1}.cricket-scroll thead th:first-child{z-index:3}
+.cricket-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .cricket-scroll tbody tr:last-child th,.cricket-scroll tbody tr:last-child td{border-bottom:0}
 .cricket-scroll tbody th{font-size:12px;color:var(--muted)}
 .cricket-scroll td{color:var(--accent)}
@@ -183,3 +192,5 @@ dialog{width:calc(100% - 32px);max-width:570px;max-height:calc(100dvh - 36px);pa
 .averages-note{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.65;overflow-wrap:anywhere}
 .averages-note>summary{color:var(--accent);font-weight:700;cursor:pointer;line-height:1.6}.averages-note>p{margin:7px 0 0;color:var(--muted);font-size:13px;line-height:1.65}.averages-note>p+p{margin-top:6px}
 .match-score-strip .player-average output{margin-inline-start:6px}
+
+.calculator-ring{width:100%;min-height:116px;margin:18px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-size:28px}.calculator-ring span{font-size:15px}
