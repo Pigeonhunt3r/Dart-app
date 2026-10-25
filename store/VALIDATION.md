@@ -2,6 +2,14 @@
 
 This records development checks, not commercial store readiness.
 
+## Preview 1.0.13 Cricket scoreboard placement
+
+Cricket and Cut-throat Cricket now show their marks table directly beneath the player cards and above guidance and score entry. The table occupies the full content width on small and large screens. Existing target rows, marks, scoring and saved-game behavior are unchanged.
+
+Visual layout checks passed at 320, 390, 412, 768 and 1440px, with the player cards before the table and the table before scoring controls. Classic/Extended Cricket and Cut-throat variants passed on phone/desktop; an eight-player Cut-throat layout with long names kept horizontal table scrolling inside its container without page overflow. The mobile screenshot is `store/screenshots/1.0.13-cricket.png`.
+
+Local checks passed: 77 unit tests, all eight browser suites, syntax checks, web export, Android debug/unsigned release APK/AAB builds, and lint (0 errors, 2 existing warnings). The immutable snapshot verifies the preserved Preview certificate and exact bundled assets. Exact tagged-APK Android 15/16 checks remain publication gates.
+
 ## Preview 1.0.12 empty Done records zero
 
 Done remains enabled without a typed total or recorded dart in the keypad, exact-hit X01 view and dartboard calculator. Empty/cleared input becomes three misses, with zero credited points and correct X01/Count Up averages. X01 saves and changes player once. Partial turns keep their existing hits; numeric Done can also finish those turns. Other modes can end an untouched turn while applying their own missed-turn rules, including Halve-it and Golf.

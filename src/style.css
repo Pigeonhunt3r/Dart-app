@@ -84,6 +84,12 @@ dialog{width:calc(100% - 32px);max-width:570px;max-height:calc(100dvh - 36px);pa
 
 .card-info:before{content:"";position:absolute;inset:-12px;border-radius:50%}
 
+/* Cricket status stays directly below the players, ahead of score entry. */
+.match[data-game-mode="cricket"] .match-grid,
+.match[data-game-mode="cutthroat"] .match-grid{grid-template-columns:minmax(0,1fr)}
+.match[data-game-mode="cricket"] .scoreboard,
+.match[data-game-mode="cutthroat"] .scoreboard{order:-2}
+
 /* Only Cricket needs a separate target table below the shared top scores. */
 .match[data-game-mode]:not([data-game-mode="cricket"]):not([data-game-mode="cutthroat"]) .scoreboard{display:none}
 .match[data-game-mode]:not([data-game-mode="cricket"]):not([data-game-mode="cutthroat"]) .match-grid{grid-template-columns:minmax(0,1fr);max-width:740px;margin-left:auto;margin-right:auto}
