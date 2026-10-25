@@ -22,6 +22,9 @@ test('Around guidance follows numeric, double, triple and bull stages and preser
   if(progress===21)assert.match(guidance(game).detail,/D1–D20.*Bullseye does not count/);
   if(progress===22)assert.match(guidance(game).detail,/T1–T20/);
  }
+ for(const [progress,expected] of [[18,/Double → 20\. Triple → Double\./],[19,/Double → Double\. Triple → Triple\./],[20,/Double → Triple\. Triple → Bull\./]]){
+  game.players[0].progress=progress;assert.match(guidance(game).detail,expected);assert.match(guidance(game).detail,/Bull must still be hit/);
+ }
  const classic=make('around',{aroundVariant:'classic'});assert.match(guidance(classic).detail,/each advance one target/);
  classic.players[0].progress=21;assert.equal(guidance(classic).target,'Bull');
 });

@@ -19,6 +19,11 @@ async function categoryVisit(category){
  if((await state()).winner===null)await finishVisit(page);
 }
 async function leave(){await page.locator('#leave').click();await page.locator('#confirm-accept').click();await page.locator('.game-card').first().waitFor();}
+async function announcedWinner(){
+ await page.locator('.winner').waitFor();
+ assert.ok(await page.locator('.winner').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&document.activeElement===e;}),'The named winner and result actions must be in view and focused, not above the scrolled page.');
+ assert.match(await page.locator('#winner-title').innerText(),/A wins/);
+}
 
 // Extended Around starts with multiplier-based jumps; unconfirmed taps remain drafts.
 await solo('around');assert.equal((await state()).options.aroundVariant,'extended');
@@ -30,7 +35,23 @@ await page.locator('#undo').click();assert.equal((await state()).players[0].prog
 await page.locator('[data-hit=double]').click();await page.locator('[data-hit="1"]').click();assert.equal(await page.locator('#pending-dart').innerText(),'1','A number starts at single after a ring shortcut');
 await page.locator('[data-hit=triple]').click();assert.match(await page.locator('#pending-dart').innerText(),/^T1$/);await page.locator('#add-dart').click();await finishVisit(page);
 await page.locator('[data-hit=double]').click();assert.match(await page.locator('#pending-dart').innerText(),/^D4$/);await page.locator('#add-dart').click();await finishVisit(page);
-for(const[n,m]of [[6,3],[9,3],[12,3],[15,3],[18,3]])await visit(n,m);
+for(const[n,m]of [[6,3],[9,3],[12,3],[15,3]])await visit(n,m);
+// Late skips carry across the named stages, with Undo and reload preserving the target.
+for(const [n,m,expected] of [[18,2,20],[18,3,21]]){
+ await throwHit(page,n,m);assert.equal((await state()).players[0].progress,expected);assert.equal((await state()).winner,null);await page.locator('#undo').click();
+}
+await throwHit(page,18);
+for(const [m,expected] of [[2,21],[3,22]]){
+ await throwHit(page,19,m);assert.equal((await state()).players[0].progress,expected);await page.locator('#undo').click();
+}
+await throwHit(page,19);
+assert.match(await page.locator('#turn-guide').innerText(),/Double → Triple\. Triple → Bull\./);
+for(const [m,expected] of [[2,22],[3,23]]){
+ await throwHit(page,20,m);assert.equal((await state()).players[0].progress,expected);assert.equal((await state()).winner,null);await page.locator('#undo').click();
+}
+await page.reload();assert.equal((await state()).players[0].progress,20);
+await page.locator('#undo').click();await page.locator('#undo').click();assert.equal((await state()).players[0].progress,18);
+await visit(18,3);
 assert.equal((await state()).players[0].progress,21);assert.match(await page.locator('#turn-guide').innerText(),/Double/i);
 await visit(25,2);assert.equal((await state()).players[0].progress,21,'Bullseye must not bypass the separate numbered Double stage');
 assert.equal(await page.locator('[data-hit=triple]').isDisabled(),true);
@@ -38,12 +59,25 @@ await page.locator('[data-hit=double]').click();assert.match(await page.locator(
 assert.equal(await page.locator('[data-hit=double]').isDisabled(),true);
 await page.locator('[data-hit=triple]').click();assert.match(await page.locator('#pending-dart').innerText(),/^Triple$/);await page.locator('#add-dart').click();await finishVisit(page);assert.equal((await state()).players[0].progress,23);
 assert.equal(await page.locator('[data-hit=double]').isDisabled(),true);assert.equal(await page.locator('[data-hit=triple]').isDisabled(),true);assert.match(await page.locator('#turn-guide').innerText(),/Bull/i);
-await visit(25);await page.locator('.winner').waitFor();assert.deepEqual((await state()).winner,[0]);
-await page.locator('#rematch').click();assert.equal((await state()).options.aroundVariant,'extended');assert.equal((await state()).players[0].progress,1);await leave();
+await visit(25);await announcedWinner();assert.deepEqual((await state()).winner,[0]);
+await page.reload();await announcedWinner();
+await page.locator('#rematch').click();assert.equal((await state()).options.aroundVariant,'extended');assert.equal((await state()).players[0].progress,1);
+// A full skipped finish via the calculator still announces only after Done.
+for(const n of [1,4,7,10,13,16])await visit(n,3);
+await throwHit(page,19);await page.locator('[data-hit=triple]').click();assert.equal(await page.locator('#pending-dart').innerText(),'T20');await page.locator('#add-dart').click();
+assert.equal((await state()).players[0].progress,23);assert.equal((await state()).winner,null);
+assert.match(await page.locator('#turn-guide').innerText(),/Hit Bull/);
+await page.locator('#calculator').click();await page.locator('#calculator-bullseye').click();
+assert.equal((await state()).winner,null);assert.equal(await page.locator('.winner').count(),0);
+await page.locator('#calculator-done').click();await announcedWinner();
+await page.reload();await announcedWinner();
+await page.locator('#undo').click();assert.equal(await page.locator('.winner').count(),0);assert.equal((await state()).players[0].progress,23);
+await throwHit(page,25);await announcedWinner();
+await page.locator('#rematch').click();assert.equal((await state()).players[0].progress,1);await leave();
 
 // The classic route is selectable and old results retain that rule on rematch.
 await solo('around','classic');await visit(1,3);assert.equal((await state()).players[0].progress,2);
-for(let n=2;n<=20;n++)await visit(n);await visit(25);await page.locator('.winner').waitFor();
+for(let n=2;n<=20;n++)await visit(n);await visit(25);await announcedWinner();
 await page.evaluate(()=>{const data=JSON.parse(localStorage.getItem('dartclub'));delete data.game.options.aroundVariant;for(const old of data.history)delete old.options.aroundVariant;localStorage.setItem('dartclub',JSON.stringify(data));});
 await page.reload();await page.locator('#rematch').click();assert.equal((await state()).options.aroundVariant,'classic');await visit(1,3);assert.equal((await state()).players[0].progress,2);await leave();
 
@@ -104,5 +138,5 @@ assert.equal((await state()).players[0].marks.double,1);assert.ok((await state()
 await page.locator('#undo').click();assert.deepEqual(await board.evaluate(e=>({left:e.scrollLeft,top:e.scrollTop})),position);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 assert.deepEqual(errors,[]);
-console.log('Variant checks passed: top player scores, multiplier-based Around jumps, separate Double/Triple/Bull finish, classic and legacy rematches, scrolling Cricket scoreboard, numberless closing marks, scroll preservation, exclusive category credit, calculator drafts, reload and full wins.');
+console.log('Variant checks passed: top player scores, Around skips through final stages, visible/focused inline and calculator winners, win reload/undo, classic and legacy rematches, scrolling Cricket scoreboard, numberless closing marks, scroll preservation, exclusive category credit, calculator drafts, reload and full wins.');
 await browser.close();

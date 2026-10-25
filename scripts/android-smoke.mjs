@@ -380,18 +380,27 @@ try{
   await click('#back');await click('[data-mode="around"]');await click('#remove-player');await typePlayers(['Player 1']);await click('.start-button');
   const progress=()=>cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.players[0].progress');
   assert.equal(await cdp.evaluate("document.querySelectorAll('.match-score-strip .player-row').length"),1);
-  for(const[n,m,expected]of [[1,3,4],[4,2,6],[6,3,9],[9,3,12],[12,3,15],[15,3,18],[18,3,21]]){
+  const aroundSteps=versionCode>=18?[[1,3,4],[4,3,7],[7,3,10],[10,3,13],[13,3,16],[16,3,19],[19,3,22]]:[[1,3,4],[4,2,6],[6,3,9],[9,3,12],[12,3,15],[15,3,18],[18,3,21]];
+  for(const[n,m,expected]of aroundSteps){
    await hitDart(n,m);assert.equal(await progress(),expected,'Doubles and triples must advance through the numeric route.');await click('#next');
   }
-  assert.match(await cdp.evaluate("document.querySelector('#turn-guide').textContent"),/Double/i);
-  if(autoVisit){await click('[data-hit="double"]');await click('#add-dart');}else await hitDart(20,2);
-  assert.equal(await progress(),22);await click('#next');
+  if(versionCode<18){
+   assert.match(await cdp.evaluate("document.querySelector('#turn-guide').textContent"),/Double/i);
+   if(autoVisit){await click('[data-hit="double"]');await click('#add-dart');}else await hitDart(20,2);
+   assert.equal(await progress(),22);await click('#next');
+  }else{
+   assert.equal(await progress(),22,'T19 must carry its skip past Double to Triple.');
+  }
   assert.match(await cdp.evaluate("document.querySelector('#turn-guide').textContent"),/Triple/i);
   if(autoVisit){await click('[data-hit="triple"]');await click('#add-dart');}else await hitDart(20,3);
   assert.equal(await progress(),23);await click('#next');
   assert.match(await cdp.evaluate("document.querySelector('#turn-guide').textContent"),/Bull/i);
   await hitDart(25);await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner'))"),'Around must finish only after Double, Triple and Bull.');
   assert.equal(await progress(),24);
+  if(versionCode>=18){
+   await until(()=>cdp.evaluate("(()=>{const e=document.querySelector('.winner'),r=e?.getBoundingClientRect();return e&&r.top>=0&&r.bottom<=innerHeight&&document.activeElement===e;})()"),'The Around winner must be in view and focused after the final bull.');
+   assert.match(await cdp.evaluate("document.querySelector('#winner-title').textContent"),/Player 1 wins/);
+  }
   stage='extended Cricket targets';
   await click('#another-mode');await click('[data-mode="cricket"]');await click('.start-button');
   const rows=await cdp.evaluate("[...document.querySelectorAll('.cricket-scroll tbody tr>th')].map(row=>row.textContent.trim())");

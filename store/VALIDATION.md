@@ -2,6 +2,16 @@
 
 This records development checks, not commercial store readiness.
 
+## Preview 1.0.16 Around skips and visible winners
+
+Reproduced the reported announcement problem through a complete mobile Around game: progress reached 24 and winner was [0], but the result card began about 283px above the viewport while the page remained scrolled to score entry. Completed games now scroll to the top and focus a named, accessible winner panel. This also works after calculator Done and after restoring a saved win.
+
+Extended Around advances through 1–20 → Double → Triple → Bull without capping numbered skips at Double. D18 → 20, T18 → Double, D19 → Double, T19 → Triple, D20 → Triple and T20 → Bull. Bull/Bullseye is still required, unskipped named stages retain their ring requirement, and Classic/legacy rules retain one-target advancement. English/Danish rules, examples and near-finish guidance describe the new skips.
+
+Local validation passed: 84 unit tests, all eight browser suites, syntax checks, web export, Android debug/unsigned release APK/AAB builds, and lint (0 errors, 2 existing warnings). Tests cover all nine 18/19/20 multiplier combinations, immutable state, ring shortcuts, wrong-number hits, mandatory final bull, guidance examples, UI skip/Undo/reload, natural inline/calculator wins, result visibility/focus, restored wins, Rematch and Classic compatibility. English/Danish calculator-win screenshots confirmed the card is fully in the viewport at scrollY 0 and focused. English screenshots are `store/screenshots/1.0.16-around-skips.png` and `store/screenshots/1.0.16-around-winner.png`.
+
+The immutable snapshot verifies the preserved Preview signing certificate and exact assets. Publication requires Android 15/16 checks including an actual T19 → Triple skip and a visible, focused Around winner in the WebView.
+
 ## Preview 1.0.15 Cricket x/xx/xxx hit markers
 
 Cricket and Cut-throat now display one, two and three marks as x, xx and xxx, with a matching English/Danish legend. All Classic/Extended rows share the same display. Saved mark counts and scoring rules are unchanged.

@@ -56,7 +56,8 @@ export function guidance(game){
   else if(progress===(extended?23:21)){result.target='Bull';result.detail=t('Hit Bull (25) or Bullseye (50) to finish.');}
   else{
    result.target=t('Hit {number}',{number:progress});
-   result.detail=extended?t('A single advances one number, a double two and a triple three. After 20, finish Double → Triple → Bull.'):t('Hit the current number to advance by one. Singles, doubles and triples each advance one target; Bull comes after 20.');
+   result.detail=extended?t('A single advances one target, a double two and a triple three. Skips continue through 20 → Double → Triple → Bull; Bull must still be hit.'):t('Hit the current number to advance by one. Singles, doubles and triples each advance one target; Bull comes after 20.');
+   if(extended&&progress>=18){const nextLabel=n=>({21:t('Double'),22:t('Triple'),23:'Bull'}[n]||String(n));result.detail+=' '+t('Double → {doubleTarget}. Triple → {tripleTarget}.',{doubleTarget:nextLabel(progress+2),tripleTarget:nextLabel(progress+3)});}
   }
  }else if(game.mode==='clock'){
   result.target=t('Double {number}',{number:player.progress});

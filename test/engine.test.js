@@ -78,16 +78,35 @@ test('every game requires a nonblank player name instead of generating a default
 });
 
 
-test('extended Around the World advances by the hit multiplier and caps at Double',()=>{
+test('extended Around the World carries multiplier skips through the final targets',()=>{
  const original=createGame('around',['A']);
  assert.equal(original.options.aroundVariant,'extended');
  assert.equal(dart(original,1,2).players[0].progress,3);
  assert.equal(dart(original,1,3).players[0].progress,4);
  assert.equal(dart(original,2,3).players[0].progress,1);
  assert.equal(original.players[0].progress,1);
- for(const [progress,n,m] of [[19,19,3],[20,20,2],[20,20,3]]){
+ for(const progress of [18,19,20])for(const m of [1,2,3]){
   const state=createGame('around',['A']);state.players[0].progress=progress;
-  const next=dart(state,n,m);assert.equal(next.players[0].progress,21);assert.equal(next.winner,null);assert.equal(target(next),'Double');
+  const snapshot=structuredClone(state),next=dart(state,progress,m),expected=progress+m;
+  assert.equal(next.players[0].progress,expected);assert.equal(next.winner,null);
+  assert.equal(target(next),({21:'Double',22:'Triple',23:'Bull'}[expected]||expected));
+  assert.deepEqual(state,snapshot,'Recording a skip must not alter the earlier save.');
+  if(m>1)assert.equal(throwAroundRing(state,m).players[0].progress,expected);
+ }
+});
+test('an Around skip to Bull still needs a bull hit before announcing the winner',()=>{
+ for(const bullMultiplier of [1,2]){
+  const before=createGame('around',['A','B']);before.players[0].progress=20;
+  let state=throwDart(before,20,3);assert.equal(target(state),'Bull');assert.equal(state.winner,null);
+  state=throwDart(state,20,3);assert.equal(target(state),'Bull');assert.equal(state.winner,null);
+  state=throwDart(state,25,bullMultiplier);assert.deepEqual(state.winner,[0]);assert.equal(state.active,0);
+  assert.equal(state.players[0].progress,24);assert.equal(before.players[0].progress,20);
+ }
+});
+test('wrong-number late doubles and triples do not skip Around targets',()=>{
+ for(const progress of [18,19,20])for(const m of [2,3]){
+  const state=createGame('around',['A']);state.players[0].progress=progress;
+  const next=throwDart(state,progress===20?19:20,m);assert.equal(next.players[0].progress,progress);assert.equal(next.winner,null);
  }
 });
 test('extended Around finishes through separate Double, Triple and Bull stages',()=>{

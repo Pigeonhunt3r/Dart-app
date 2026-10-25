@@ -88,16 +88,16 @@ Every game card has an **ⓘ** rulebook with the aim, rules and an example. X01 
 
 ## GitHub-builds og testdownloads
 
-Kildekode, Gradle-wrapper, lokale skrifter/licenser, tests og vejledninger ligger i dette repository. `downloads/v1.0.15-alpha.1/` indeholder den versionslåste Preview-APK og en web-ZIP, så de kan hentes direkte fra GitHub uden en appbutik.
+Kildekode, Gradle-wrapper, lokale skrifter/licenser, tests og vejledninger ligger i dette repository. `downloads/v1.0.16-alpha.1/` indeholder den versionslåste Preview-APK og en web-ZIP, så de kan hentes direkte fra GitHub uden en appbutik.
 
 GitHub Actions-workflowen bygger og tester ved pushes til `main` og ved pull requests. `v*-alpha.*`-tags udløser desuden en test-prerelease med APK, web-ZIP og checksums, hvis repositoryets Actions og tokenrettigheder tillader det. Et push eller et tag beviser ikke, at workflowen er gennemført; se Actions-resultatet. Ingen Play Store-, App Store- eller hjemmesideudgivelse udføres.
 
-Efter et lokalt Android-build oprettes en ny, versionslåst Preview-download med `npm run package:downloads -- --create-snapshot v1.0.15-alpha.1` (vælg et nyt tag for næste version). Kontroller den med `--verify-snapshot <tag>`. Udgivelsesworkflowen bruger `--publish-snapshot <tag>` til at kopiere de eksakte signerede filer og afviser ændrede certifikater eller forældede kildefiler. Eksisterende snapshots overskrives ikke.
+Efter et lokalt Android-build oprettes en ny, versionslåst Preview-download med `npm run package:downloads -- --create-snapshot v1.0.16-alpha.1` (vælg et nyt tag for næste version). Kontroller den med `--verify-snapshot <tag>`. Udgivelsesworkflowen bruger `--publish-snapshot <tag>` til at kopiere de eksakte signerede filer og afviser ændrede certifikater eller forældede kildefiler. Eksisterende snapshots overskrives ikke.
 
 
 ## Android-installation og lokal lagring
 
-De oprindelige to testdownloads havde samme app-ID og forskellige debug-signaturer. De kan ikke installeres oven på hinanden. Den nye testapp hedder **Oche Club Preview**, har ID `dk.pigeonarmy.ocheclub.preview`, versionCode 17 og versionName `1.0.15-preview`. Den kan installeres ved siden af den gamle app uden at slette dens data. Produktions-ID'et er fortsat `dk.pigeonarmy.ocheclub`.
+De oprindelige to testdownloads havde samme app-ID og forskellige debug-signaturer. De kan ikke installeres oven på hinanden. Den nye testapp hedder **Oche Club Preview**, har ID `dk.pigeonarmy.ocheclub.preview`, versionCode 18 og versionName `1.0.16-preview`. Den kan installeres ved siden af den gamle app uden at slette dens data. Produktions-ID'et er fortsat `dk.pigeonarmy.ocheclub`.
 
 Preview-signerens offentlige certifikatfingeraftryk ligger i `android/preview-signing-cert.sha256`. Den private nøgle ligger uden for Git og skal bevares sikkert af udgiveren. En ny tilfældig nøgle bliver afvist ved oprettelse af offentlige previews; CI må gerne bygge med sin egen midlertidige debug-nøgle, men den build erstatter ikke den versionslåste download.
 
@@ -127,7 +127,7 @@ From Preview 1.0.6, the EN/DA button opens App language: follow the system, Engl
 
 All player scores appear above score entry, with the active player highlighted. The interface uses a darker slate backdrop and cool gray panels. Every mode explains the current target, what counts, and whether to add a dart, finish the turn or move to the next player. X01 shows its available checkout alternatives beside score entry; a direct double finish does not hide other valid combinations. If only one finish is legal with the darts left, only that finish is shown.
 
-Fresh Around the World games use the extended variant: hit the current numbered target to advance one/two/three numbers for single/double/triple, stopping at the separate Double stage. Finish with any numbered double (D1–D20), any numbered triple (T1–T20), then Bull or Bullseye. Those three stages must be completed in order; Bullseye does not satisfy the numbered Double stage. Classic mode advances one target per hit and goes directly from 20 to Bull.
+Fresh Around the World games use the extended variant: hit the current numbered target to advance one/two/three targets for single/double/triple. Skips continue through 1–20 → Double → Triple → Bull: D20 leaves Triple and T20 leaves Bull. Any unskipped Double/Triple stage requires its numbered ring; Bullseye does not satisfy a numbered Double stage. Bull or Bullseye must always be hit to win. Classic mode advances one target per hit and goes directly from 20 to Bull.
 
 Fresh Cricket and Cut-throat games use nine rows: 20–15, Double, Triple and Bull. Each row needs three marks. A D20 can count as two marks on 20 **or** one mark on Double; one dart credits one row. Three numbered doubles close Double, and three numbered triples close Triple. The separate Double and Triple buttons award closing marks only, with no extra points. Extra hits on numbered rows and Bull still score normally while an opponent has that row open. Bullseye gives two Bull marks. Classic mode has the original numbers and Bull only.
 
@@ -182,3 +182,8 @@ Cricket/Cut-throat keep the scoreboard below the players in a bounded area that 
 ## Cricket hit markers (Preview 1.0.15)
 
 Cricket and Cut-throat Cricket display one, two and three hits as `x`, `xx` and `xxx`, on every row in Classic and Extended variants. The English/Danish legend uses the same notation. Existing saved mark counts and scoring rules are unchanged.
+
+
+## Around skips and visible winners (Preview 1.0.16)
+
+Around doubles/triples carry their skips through the final targets: D18 → 20, T18 → Double, D19 → Double, T19 → Triple, D20 → Triple and T20 → Bull. Bull must still be hit. Rules, examples and near-finish guidance explain the sequence in English/Danish. Winning now scrolls to the top and focuses the named winner card, including calculator finishes and restored wins, so it is visible above the scoring controls. The existing Rematch/Another mode/End session choices remain available.
