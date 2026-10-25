@@ -323,7 +323,7 @@ export const DANISH=Object.freeze({
   "Done": "Færdig",
   "Your turn": "Din tur",
   "Ready at the oche": "Klar ved linjen",
-  "Closed targets · / = 1, × = 2, ⊗ = 3": "Lukkede tal · / = 1, × = 2, ⊗ = 3",
+  "Hits · x = 1, xx = 2, xxx = 3": "Træffere · x = 1, xx = 2, xxx = 3",
   "Number": "Tal",
   "Finish on a double": "Afslut på en double",
   "Finish on any field": "Afslut på ethvert felt",

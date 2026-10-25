@@ -163,7 +163,7 @@ await page.locator('#bust').click();assert.equal(await page.locator('.player-row
 await page.evaluate(()=>localStorage.clear());await page.reload();
 await page.locator('[data-mode=cricket]').click();await startGame();await page.locator('#calculator').click();
 assert.equal(await page.locator('#total-tab').isDisabled(),true);
-await page.locator('[data-board-n="20"][data-board-m="3"]').click();await page.locator('#calculator-done').click();assert.match(await page.locator('table').innerText(),/⊗/);
+await page.locator('[data-board-n="20"][data-board-m="3"]').click();await page.locator('#calculator-done').click();assert.equal(await page.locator('[data-cricket-row="20"] td').first().innerText(),'xxx');
 await page.evaluate(()=>localStorage.clear());await page.reload();
 // A manual double-out checkout requires the last field before confirming a win.
 await page.locator('[data-mode=x01]').click();await page.locator('#start').selectOption('301');await startGame();
@@ -182,8 +182,8 @@ await page.evaluate(()=>localStorage.clear());await page.reload();
 // Wait for a first online installation, then reload and play with the network off.
 await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();
 await page.context().setOffline(true);await page.reload();
-await page.locator('[data-mode=cricket]').click();await startGame();await throwHit(page,20,3);assert.match(await page.locator('table').innerText(),/⊗/);
-await page.reload();assert.match(await page.locator('table').innerText(),/⊗/);
+await page.locator('[data-mode=cricket]').click();await startGame();await throwHit(page,20,3);assert.equal(await page.locator('[data-cricket-row="20"] td').first().innerText(),'xxx');
+await page.reload();assert.equal(await page.locator('[data-cricket-row="20"] td').first().innerText(),'xxx');
 await page.context().setOffline(false);
 assert.deepEqual(errors,[]);console.log('Browser smoke passed: 12 games, checkout win, undo, persistence, rules, rematch, filters, mobile overflow, privacy deletion, Android back dispatch offline PWA persistence, dartboard Done, visible numeric keypad, tap-cycle single/double/triple entry, atomic pending darts, numeric totals and Bust.');
 await browser.close();

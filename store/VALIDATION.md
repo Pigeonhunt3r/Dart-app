@@ -2,6 +2,12 @@
 
 This records development checks, not commercial store readiness.
 
+## Preview 1.0.15 Cricket x/xx/xxx hit markers
+
+Cricket and Cut-throat now display one, two and three marks as x, xx and xxx, with a matching English/Danish legend. All Classic/Extended rows share the same display. Saved mark counts and scoring rules are unchanged.
+
+Local checks passed: 82 unit tests, all eight browser suites, syntax, web export, Android debug/unsigned release APK/AAB builds and lint (0 errors, 2 existing warnings). Existing Cricket browser assertions now inspect the actual 20-row cell for xxx after scoring, calculator Done and offline reload. English/Danish visual checks confirmed x/xx/xxx in the table; the English mobile screenshot is `store/screenshots/1.0.15-cricket.png`. The immutable snapshot verifies its existing signing certificate and exact assets. Android 15/16 tests remain publication gates.
+
 ## Preview 1.0.14 scrollable Cricket and numberless closing marks
 
 Cricket/Cut-throat use a bounded target table with vertical/horizontal scrolling, sticky player headings and target labels, keyboard focus, a scroll hint, and scroll positions preserved through selection, scoring and Undo. Double/Triple can be recorded without a number in both the main input and calculator. Each hit credits one closing mark to its selected row, capped at three. Extra category hits award no points or penalties; numbered targets and Bull retain normal scoring. English/Danish rules, examples and guidance describe the closing-only rows and avoid suggesting them as scoring targets.
