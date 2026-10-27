@@ -405,6 +405,7 @@ try{
   await click('#another-mode');await click('[data-mode="cricket"]');await click('.start-button');
   const rows=await cdp.evaluate("[...document.querySelectorAll('.cricket-scroll tbody tr>th')].map(row=>row.textContent.trim())");
   assert.equal(rows.length,9);assert.match(rows[6],/Double/i);assert.match(rows[7],/Triple/i);assert.match(rows[8],/Bull/i);
+  if(versionCode>=21)assert.deepEqual(rows.slice(0,6),['15','16','17','18','19','20'],'Cricket numbers must appear in ascending order.');
   if(versionCode>=19){
    stage='Cricket scoreboard page scrolling';
    await prepareNativeBack();

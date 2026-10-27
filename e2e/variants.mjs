@@ -83,9 +83,9 @@ await page.reload();await page.locator('#rematch').click();assert.equal((await s
 
 // Extended Cricket exposes the two extra targets before Bull, with no guessed field.
 await solo('cricket');assert.equal((await state()).options.cricketVariant,'extended');
-assert.deepEqual(await page.locator('.hit-pad [data-hit]').evaluateAll(buttons=>buttons.map(button=>button.dataset.hit)),['20','19','18','17','16','15','double','triple','25']);
+assert.deepEqual(await page.locator('.hit-pad [data-hit]').evaluateAll(buttons=>buttons.map(button=>button.dataset.hit)),['15','16','17','18','19','20','double','triple','25']);
 const labels=await page.locator('.cricket-scroll tbody tr > th').allTextContents();
-assert.equal(labels.length,9);assert.match(labels[6],/Double/i);assert.match(labels[7],/Triple/i);assert.match(labels[8],/Bull/i);
+assert.deepEqual(labels,['15','16','17','18','19','20','Double','Triple','Bull']);
 const board=page.locator('.cricket-scroll');
 assert.equal(await board.getAttribute('tabindex'),'0');
 assert.ok(await board.evaluate(e=>e.scrollHeight<=e.clientHeight),'All target rows must fit naturally, without an internal vertical scrollbar.');
@@ -133,7 +133,7 @@ await visit(25,2);await visit(25);await page.locator('.winner').waitFor();await 
 assert.equal((await state()).options.cricketVariant,'extended');assert.equal(await page.locator('.cricket-scroll tbody tr').count(),9);await leave();
 
 // Original seven-target games stay playable and remain classic after an old-save rematch.
-await solo('cricket','classic');assert.equal(await page.locator('.cricket-scroll tbody tr').count(),7);assert.equal(await page.locator('[data-hit=double]').count(),0);
+await solo('cricket','classic');assert.deepEqual(await page.locator('.cricket-scroll tbody tr > th').allTextContents(),['15','16','17','18','19','20','Bull']);assert.equal(await page.locator('[data-hit=double]').count(),0);
 for(const n of [20,19,18,17,16,15])await visit(n,3);await visit(25,2);await visit(25);await page.locator('.winner').waitFor();
 await page.evaluate(()=>{const data=JSON.parse(localStorage.getItem('dartclub'));delete data.game.options.cricketVariant;for(const old of data.history)delete old.options.cricketVariant;localStorage.setItem('dartclub',JSON.stringify(data));});
 await page.reload();await page.locator('#rematch').click();assert.equal((await state()).options.cricketVariant,'classic');assert.equal(await page.locator('.cricket-scroll tbody tr').count(),7);

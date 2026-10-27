@@ -2,6 +2,14 @@
 
 This records development checks, not commercial store readiness.
 
+## Preview 1.0.19 ascending Cricket targets
+
+Cricket and Cut-throat show 15, 16, 17, 18, 19, 20, Double, Triple and Bull in the scoreboard and hit buttons. First-open-target guidance and calculator defaults follow the same order. Classic/legacy variants use 15–20 then Bull. English/Danish rule text matches the displayed list. Marks remain keyed by target number/category, so reordering does not move saved hits to another row.
+
+Local validation passed: 84 unit tests, all eight browser suites, syntax, web export, Android debug/unsigned release APK/AAB builds and lint (0 errors, 2 existing warnings). Existing variant assertions verify the complete ascending table/hit-button lists and Classic table. Saved scores, x/xx/xxx marks, full-height page scrolling, eight-player horizontal scrolling, Undo, rematches, languages and full wins still pass. The English phone layout was inspected with all nine targets in order and Close 15 guidance; screenshot: `store/screenshots/1.0.19-cricket.png`.
+
+The immutable snapshot verifies the preserved Preview signer and exact assets. Publication requires Android 15/16 checks, including verification of the ascending numbered rows in the exact APK.
+
 ## Preview 1.0.18 full-height Cricket scoreboard
 
 Restores the full-height Cricket/Cut-throat target table requested by the user. All Classic/Extended rows are in the page flow, with no max-height or internal vertical scrolling. Only extra player columns scroll internally; vertical swipes over the table scroll the page directly. Target labels remain pinned horizontally and scoring/Undo preserve the horizontal position.
