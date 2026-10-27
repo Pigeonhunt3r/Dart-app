@@ -2,6 +2,14 @@
 
 This records development checks, not commercial store readiness.
 
+## Preview 1.0.17 Cricket scroll handoff
+
+Reproduced a vertical scroll trap: both touch swipes and mouse-wheel input at the table’s bottom left the page fixed at scrollY 101. The Cricket/Cut-throat table now allows normal scroll chaining. Rows scroll first while the table has room; gestures at either edge continue scrolling the page. Horizontal columns, sticky headings and table-position preservation remain available.
+
+Local checks passed: 84 unit tests, all eight browser suites, syntax, web export, Android debug/unsigned release APK/AAB builds and lint (0 errors, 2 existing warnings). The variant suite exercises physical touch and wheel input at both table edges, table-first scrolling, sticky labels and position preservation. A pre-existing dialog reload assertion ran before app startup; both home-page reload checks now wait for the first game card before counting all twelve. The dialog and average suites passed after the wait fix.
+
+The immutable snapshot verifies the preserved Preview signing certificate and exact assets. Publication requires Android 15/16 checks, including a touch swipe at the Cricket table bottom that continues scrolling the page in the actual WebView.
+
 ## Preview 1.0.16 Around skips and visible winners
 
 Reproduced the reported announcement problem through a complete mobile Around game: progress reached 24 and winner was [0], but the result card began about 283px above the viewport while the page remained scrolled to score entry. Completed games now scroll to the top and focus a named, accessible winner panel. This also works after calculator Done and after restoring a saved win.

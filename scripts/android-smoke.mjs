@@ -405,6 +405,20 @@ try{
   await click('#another-mode');await click('[data-mode="cricket"]');await click('.start-button');
   const rows=await cdp.evaluate("[...document.querySelectorAll('.cricket-scroll tbody tr>th')].map(row=>row.textContent.trim())");
   assert.equal(rows.length,9);assert.match(rows[6],/Double/i);assert.match(rows[7],/Triple/i);assert.match(rows[8],/Bull/i);
+  if(versionCode>=19){
+   stage='Cricket scoreboard scroll handoff';
+   const before=await cdp.evaluate("(async()=>{const e=document.querySelector('.cricket-scroll');e.scrollTop=e.scrollHeight;e.scrollIntoView({block:'center'});await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const r=e.getBoundingClientRect();return {page:scrollY,table:e.scrollTop,x:r.left+r.width/2,y:r.top+r.height*.8};})()");
+   await cdp.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:before.x,y:before.y}]});
+   for(let step=1;step<=10;step++){
+    await cdp.call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:before.x,y:before.y-step*12}]});
+    await pause(20);
+   }
+   await cdp.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await until(()=>cdp.evaluate(`scrollY>${before.page}`),'Swiping up at the Cricket table bottom must continue scrolling down the page.');
+   assert.equal(await cdp.evaluate("document.querySelector('.cricket-scroll').scrollTop"),before.table,'The table stays at its bottom while the page scrolls.');
+   await pause(250);
+   stage='extended Cricket targets';
+  }
   await click('[data-hit="double"]');
   if(versionCode>=16){
    assert.equal(await cdp.evaluate("document.querySelectorAll('#category-number').length"),0,'Cricket ring marks must not ask for a number.');

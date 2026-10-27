@@ -71,7 +71,7 @@ assert.match(await page.locator('.confirmation-error').innerText(),/could not be
 assert.equal(await saved(page),original);assert.equal(await page.locator('#score-display').innerText(),'100');
 await fail(page,false);await page.locator('#confirm-accept').click();
 assert.equal(await page.locator('.game-card').count(),12);assert.equal(await page.locator('dialog[open]').count(),0);
-assert.ok(!await saved(page));await page.reload();assert.equal(await page.locator('.game-card').count(),12);
+assert.ok(!await saved(page));await page.reload();await page.locator('.game-card').first().waitFor();assert.equal(await page.locator('.game-card').count(),12);
 
 // A nested deletion dialog cancels independently, then clears data only after an acknowledged save.
 await start(page,'shanghai');const beforeDelete=await saved(page);
@@ -88,7 +88,7 @@ assert.equal(await page.locator('dialog[open]').count(),2);assert.match(await pa
 assert.equal(await saved(page),beforeDelete);
 await fail(page,false);await page.locator('#confirm-accept').click();
 assert.equal(await page.locator('.game-card').count(),12);assert.equal(await page.locator('dialog[open]').count(),0);assert.ok(!await saved(page));
-await page.reload();assert.equal(await page.locator('.game-card').count(),12);await page.close();
+await page.reload();await page.locator('.game-card').first().waitFor();assert.equal(await page.locator('.game-card').count(),12);await page.close();
 
 const danish=await openPage('da-DK');await start(danish);
 await danish.locator('#leave').click();assert.match(await danish.locator('#confirm-title').innerText(),/Afslut.*spil/);

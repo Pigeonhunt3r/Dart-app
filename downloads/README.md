@@ -1,11 +1,11 @@
 # Oche Club Preview downloads
 
-Use **Oche Club Preview 1.0.16** package:
+Use **Oche Club Preview 1.0.17** package:
 
-- [Download Android Preview APK](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.16-alpha.1/OcheClub-1.0.16-preview.apk)
-- [Download web ZIP](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.16-alpha.1/OcheClub-web.zip)
-- [Checksums](v1.0.16-alpha.1/SHA256SUMS.txt)
-- [Build identity and public signing-certificate fingerprint](v1.0.16-alpha.1/BUILD_INFO.json)
+- [Download Android Preview APK](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.17-alpha.1/OcheClub-1.0.17-preview.apk)
+- [Download web ZIP](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.17-alpha.1/OcheClub-web.zip)
+- [Checksums](v1.0.17-alpha.1/SHA256SUMS.txt)
+- [Build identity and public signing-certificate fingerprint](v1.0.17-alpha.1/BUILD_INFO.json)
 - [Test-release notes](../store/TEST_RELEASE.md)
 
 Preview uses `dk.pigeonarmy.ocheclub.preview`, a separate ID from the earlier app, and displays **Oche Club Preview** on Android. It can be installed alongside an older Oche Club copy without deleting its saved games. The two apps have separate local storage.
@@ -16,7 +16,7 @@ The APK is a debug development build for personal testing. The versioned APK is 
 
 The web ZIP needs HTTPS hosting before browser installation on Android or Safari → Add to Home Screen on iPhone. A native iPhone application is a later milestone.
 
-[GitHub test release](https://github.com/Pigeonhunt3r/Dart-app/releases/tag/v1.0.16-alpha.1) · [Build and native-install results](https://github.com/Pigeonhunt3r/Dart-app/actions)
+[GitHub test release](https://github.com/Pigeonhunt3r/Dart-app/releases/tag/v1.0.17-alpha.1) · [Build and native-install results](https://github.com/Pigeonhunt3r/Dart-app/actions)
 
 Version 1.0.2 added acknowledged Android disk saves so the latest score survives an abrupt process stop. The generic Samsung fresh-install error has not yet been reproduced on the user’s phone; no existing-install signature conflict is assumed.
 
@@ -47,3 +47,6 @@ Version 1.0.14 gives Cricket a bounded scoreboard with vertical/horizontal scrol
 Version 1.0.15 displays Cricket/Cut-throat hits as x, xx and xxx for one, two and three hits, with a matching English/Danish legend.
 
 Version 1.0.16 carries Around skips through the Double/Triple stages (D20 → Triple, T20 → Bull), keeps Bull as the required final hit, and automatically brings the named winner card into view after a win or reload.
+
+
+Version 1.0.17 fixes the Cricket/Cut-throat scroll trap: scrolling over the table continues through the page at either table edge, using touch or a mouse wheel.
