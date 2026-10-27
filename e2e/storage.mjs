@@ -30,7 +30,7 @@ assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('native-g
 await page.reload();assert.equal(await page.locator('.active-player > strong').innerText(),'481');
 await fail(false);await page.locator('#undo').click();assert.equal(await page.locator('.active-player > strong').innerText(),'501');
 await page.locator('#about').click();await page.locator('#clear-data').click();await page.locator('#confirm-accept').click();
-assert.equal(await page.locator('.game-card').count(),12);await page.reload();assert.equal(await page.locator('.game-card').count(),12);
+assert.equal(await page.locator('.game-card').count(),12);await page.reload();await page.locator('.game-card').first().waitFor();assert.equal(await page.locator('.game-card').count(),12);
 await page.locator('[data-mode=x01]').click();await startGame();
 // Failed inline totals keep both the saved score and entered digits for a direct retry.
 await fail(true);for(const digit of ['1','0','0'])await page.locator(`[data-score-digit="${digit}"]`).click();
@@ -55,6 +55,6 @@ assert.match(await page.locator('.storage-warning').innerText(),/could not be sa
 assert.deepEqual(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('native-game')).game.winner),[0]);
 await page.locator('#back-result').click();assert.match(await page.locator('.winner').innerText(),/Player 1 wins!/);
 await fail(false);await page.locator('#end-session').click();assert.equal(await page.locator('.game-card').count(),12);
-await page.reload();assert.equal(await page.locator('.game-card').count(),12);
+await page.reload();await page.locator('.game-card').first().waitFor();assert.equal(await page.locator('.game-card').count(),12);
 console.log('Storage UI checks passed: failed start/score/undo/deletion preserve state, retry succeeds, deletion survives reload, a long game retains bounded undo and failed session ending preserves its roster.');
 await browser.close();

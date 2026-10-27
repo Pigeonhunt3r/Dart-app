@@ -10,7 +10,7 @@ async function choose(mode){await page.locator(`[data-mode=${mode}]`).click();}
 async function names(values){for(let i=0;i<values.length;i++)await fields().nth(i).fill(values[i]);}
 async function winShanghai(){for(const mult of [1,2,3])await throwHit(page,1,mult);await page.locator('.winner').waitFor();}
 async function freshShanghai(){await choose('shanghai');await names(['A','B']);await page.locator('.start-button').click();}
-async function assertFresh(){assert.equal(await page.locator('.game-card').count(),12);assert.equal(await page.evaluate(()=>localStorage.getItem('dartclub')),null);await choose('shanghai');assert.deepEqual(await fields().evaluateAll(inputs=>inputs.map(input=>input.value)),['','']);await page.locator('#back').click();}
+async function assertFresh(){await page.locator('.game-card').first().waitFor();assert.equal(await page.locator('.game-card').count(),12);assert.equal(await page.evaluate(()=>localStorage.getItem('dartclub')),null);await choose('shanghai');assert.deepEqual(await fields().evaluateAll(inputs=>inputs.map(input=>input.value)),['','']);await page.locator('#back').click();}
 
 // Every fresh mode starts with required empty fields, rather than generated names.
 for(const id of ['x01','cricket','cutthroat','around','clock','shanghai','halve','countup','baseball','killer','elimination','golf']){
