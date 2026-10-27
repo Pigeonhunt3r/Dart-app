@@ -8,7 +8,7 @@ Reproduced a vertical scroll trap: both touch swipes and mouse-wheel input at th
 
 Local checks passed: 84 unit tests, all eight browser suites, syntax, web export, Android debug/unsigned release APK/AAB builds and lint (0 errors, 2 existing warnings). The variant suite exercises physical touch and wheel input at both table edges, table-first scrolling, sticky labels and position preservation. A pre-existing dialog reload assertion ran before app startup; both home-page reload checks now wait for the first game card before counting all twelve. The dialog and average suites passed after the wait fix.
 
-The immutable snapshot verifies the preserved Preview signing certificate and exact assets. Publication requires Android 15/16 checks, including a touch swipe at the Cricket table bottom that continues scrolling the page in the actual WebView.
+The immutable snapshot verifies the preserved Preview signing certificate and exact assets. The first tag failed its new WebView CDP touch-injection check before publication. The second tag uses Android touchscreen input with a visible accessibility target, verifies the touch starts inside the table, and records gesture/scroll diagnostics. Its APK bytes are identical to the first snapshot. Publication requires Android 15/16 checks, including the native swipe at the table bottom continuing through the page.
 
 ## Preview 1.0.16 Around skips and visible winners
 

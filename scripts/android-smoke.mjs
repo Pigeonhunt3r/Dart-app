@@ -35,7 +35,7 @@ await mkdir('artifacts',{recursive:true});
 const api=android('shell','getprop','ro.build.version.sdk').trim();
 const reportPrefix=`artifacts/android-api${api}`;
 
-let cdp,port,lastClick,stage='install';
+let cdp,port,lastClick,lastGesture,stage='install';
 class CDP {
  constructor(socket){this.socket=socket;this.next=1;this.pending=new Map();socket.addEventListener('message',event=>{
   const data=JSON.parse(event.data);const item=this.pending.get(data.id);if(!item)return;
@@ -407,13 +407,25 @@ try{
   assert.equal(rows.length,9);assert.match(rows[6],/Double/i);assert.match(rows[7],/Triple/i);assert.match(rows[8],/Bull/i);
   if(versionCode>=19){
    stage='Cricket scoreboard scroll handoff';
-   const before=await cdp.evaluate("(async()=>{const e=document.querySelector('.cricket-scroll');e.scrollTop=e.scrollHeight;e.scrollIntoView({block:'center'});await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const r=e.getBoundingClientRect();return {page:scrollY,table:e.scrollTop,x:r.left+r.width/2,y:r.top+r.height*.8};})()");
-   await cdp.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:before.x,y:before.y}]});
-   for(let step=1;step<=10;step++){
-    await cdp.call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:before.x,y:before.y-step*12}]});
-    await pause(20);
-   }
-   await cdp.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await prepareNativeBack();
+   const before=await cdp.evaluate("(async()=>{const e=document.querySelector('.cricket-scroll');e.scrollTop=e.scrollHeight;e.scrollIntoView({block:'center'});await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));window.__ocheSwipe=null;document.addEventListener('touchstart',event=>{window.__ocheSwipe={onBoard:Boolean(event.target.closest('.cricket-scroll')),x:event.touches[0].clientX,y:event.touches[0].clientY};},{once:true,passive:true});return {page:scrollY,table:e.scrollTop,scale:devicePixelRatio};})()");
+   // Drive Android's touchscreen, including the WebView's native gesture handling.
+   // Accessibility bounds are screen pixels and already include the system insets.
+   android('shell','uiautomator','dump','/data/local/tmp/oche-window.xml');
+   const xml=android('shell','cat','/data/local/tmp/oche-window.xml');
+   const bull=[...xml.matchAll(/<node\b[^>]*>/g)].map(([node])=>{
+    if(!/(?:text|content-desc)="Bull"/.test(node))return null;
+    const bounds=node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+    if(!bounds)return null;
+    const [left,top,right,bottom]=bounds.slice(1).map(Number);
+    return right>left&&bottom>top?{left,top,right,bottom}:null;
+   }).find(Boolean);
+   assert.ok(bull,'The final Bull row must be visible to the Android touchscreen test.');
+   const x=Math.round((bull.left+bull.right)/2),y=Math.round((bull.top+bull.bottom)/2),endY=Math.max(1,Math.round(y-120*before.scale));
+   lastGesture={before,bull,x,y,endY};
+   android('shell','input','touchscreen','swipe',String(x),String(y),String(x),String(endY),'400');
+   await until(()=>cdp.evaluate("Boolean(window.__ocheSwipe)"),'Android must deliver the swipe to the app.');
+   assert.equal(await cdp.evaluate('window.__ocheSwipe.onBoard'),true,'The native swipe must start inside the scoreboard.');
    await until(()=>cdp.evaluate(`scrollY>${before.page}`),'Swiping up at the Cricket table bottom must continue scrolling down the page.');
    assert.equal(await cdp.evaluate("document.querySelector('.cricket-scroll').scrollTop"),before.table,'The table stays at its bottom while the page scrolls.');
    await pause(250);
@@ -475,7 +487,7 @@ try{
  console.log('Native Android smoke passed: install, same-key reinstall, launch, 12-game UI, dartboard Done, undo, numeric score, repeated-tap exact dart entry and process-death persistence.');
 }catch(error){
  let web;
- if(cdp){try{web=await cdp.evaluate("({url:location.href,cards:document.querySelectorAll('.game-card').length,player:document.querySelector('.active-player')?.innerText,dialog:document.querySelector('dialog[open]')?.innerText,darts:[...document.querySelectorAll('.dart-slot')].map(e=>e.innerText),body:document.body.innerText.slice(0,1800)})");}catch{}}
+ if(cdp){try{web=await cdp.evaluate("({url:location.href,cards:document.querySelectorAll('.game-card').length,player:document.querySelector('.active-player')?.innerText,dialog:document.querySelector('dialog[open]')?.innerText,darts:[...document.querySelectorAll('.dart-slot')].map(e=>e.innerText),scroll:{page:scrollY,table:document.querySelector('.cricket-scroll')?.scrollTop,behavior:document.querySelector('.cricket-scroll')&&getComputedStyle(document.querySelector('.cricket-scroll')).overscrollBehavior,swipe:window.__ocheSwipe},body:document.body.innerText.slice(0,1800)})");}catch{}}
  let native;
  try{
   native={
@@ -484,7 +496,7 @@ try{
    power:android('shell','dumpsys','power').split('\n').filter(line=>/mWakefulness=|mStayOn=|mScreenOffTimeoutSetting=|Display Power:/.test(line))
   };
  }catch{}
- const detail=JSON.stringify({api,stage,error:error.message,lastClick,native,web});
+ const detail=JSON.stringify({api,stage,error:error.message,lastClick,lastGesture,native,web});
  console.error('::error title=Native Android diagnostic::'+detail.slice(0,5000).replaceAll('%','%25').replaceAll('\r','%0D').replaceAll('\n','%0A'));
  if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,'\n## Native Android diagnostic\n\n    '+detail.replaceAll('\n','\n    ')+'\n');
  try{await writeFile(`${reportPrefix}-failure-logcat.txt`,android('logcat','-d','-t','1000'));}catch{}
