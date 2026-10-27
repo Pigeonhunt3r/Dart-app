@@ -17,8 +17,12 @@ const run=(file,args,options={})=>execFileSync(file,args,{encoding:'utf8',timeou
 const android=(...args)=>run(adb,['-s',serial,...args]);
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(check,message,timeout=45000){
- const stop=Date.now()+timeout;let detail;
- while(Date.now()<stop){try{const value=await check();if(value)return value;}catch(error){detail=error;}
+ const stop=Date.now()+timeout;let detail,recoveries=0;
+ while(Date.now()<stop){try{const value=await check();if(value)return value;}catch(error){
+  detail=error;
+  // Repeat only a readiness check after a proven transport loss, never a score input.
+  if(recoveries<1&&/^CDP (timeout|connection closed)/.test(error.message)&&await restoreLostDebugConnection()){recoveries++;continue;}
+ }
   await pause(500);
  }
  throw new Error(`${message}${detail?' ('+detail.message+')':''}`);
@@ -35,7 +39,7 @@ await mkdir('artifacts',{recursive:true});
 const api=android('shell','getprop','ro.build.version.sdk').trim();
 const reportPrefix=`artifacts/android-api${api}`;
 
-let cdp,port,lastClick,lastGesture,stage='install';
+let cdp,port,debugPid,lastClick,lastGesture,stage='install';
 class CDP {
  constructor(socket){this.socket=socket;this.next=1;this.pending=new Map();socket.addEventListener('message',event=>{
   const data=JSON.parse(event.data);const item=this.pending.get(data.id);if(!item)return;
@@ -43,6 +47,7 @@ class CDP {
   if(data.error)item.reject(new Error(JSON.stringify(data.error)));else item.resolve(data.result);
  });}
  async call(method,params={}){
+  if(this.socket.readyState!==WebSocket.OPEN)throw new Error('CDP connection closed');
   const id=this.next++;
   return new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>{this.pending.delete(id);reject(new Error(`CDP timeout: ${method}`));},15000);
@@ -60,6 +65,7 @@ class CDP {
 }
 async function connectWebView(){
  const pid=await until(()=>android('shell','pidof',packageName).trim().split(/\s+/)[0],'App process did not start.');
+ debugPid=pid;
  port=await until(()=>{
   try{return android('forward','tcp:0',`localabstract:webview_devtools_remote_${pid}`).trim();}catch{return null;}
  },'Could not forward WebView debugging socket.');
@@ -76,9 +82,21 @@ async function connectWebView(){
  cdp=new CDP(socket);
  await cdp.call('Runtime.enable');
 }
-function closeWebView(){
+function closeWebView(removeForward=true){
  if(cdp){cdp.close();cdp=null;}
- if(port){try{android('forward','--remove',`tcp:${port}`);}catch{}port=null;}
+ if(port&&removeForward){try{android('forward','--remove',`tcp:${port}`);}catch{}}
+ port=null;debugPid=null;
+}
+async function restoreLostDebugConnection(){
+ if(!cdp||!port||!debugPid)return false;
+ const forwards=android('forward','--list').trim().split('\n').map(line=>line.trim().split(/\s+/));
+ if(forwards.some(parts=>parts[0]===serial&&parts[1]===`tcp:${port}`))return false;
+ const livePid=android('shell','pidof',packageName).trim().split(/\s+/)[0];
+ if(livePid!==debugPid)return false; // A crashed/restarted app must still fail its checks.
+ const expectedPid=debugPid;closeWebView(false);await connectWebView();
+ assert.equal(debugPid,expectedPid,'Debug transport recovery must not hide an app restart.');
+ console.log('Restored lost ADB debugging transport; app process and game were not restarted.');
+ return true;
 }
 async function click(selector,{closesPage=false}={}){
  const hit=await cdp.evaluate(`(()=>{const element=document.querySelector(${JSON.stringify(selector)});if(!element||element.disabled)return null;element.scrollIntoView({block:'center',inline:'center'});const r=element.getBoundingClientRect();if(!r.width||!r.height)return null;const x=r.left+r.width/2,y=r.top+r.height/2;const target=document.elementFromPoint(x,y);return {x,y,target:target?.outerHTML.slice(0,350)};})()`);
@@ -504,6 +522,13 @@ try{
   closeWebView();android('shell','am','force-stop',packageName);android('shell','cmd','locale','set-app-locales',packageName,'--user','0','--locales','en');
   launch();await connectWebView();assert.equal(await cdp.evaluate('document.documentElement.lang'),'en');
   assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),savedBeforeLanguages);await averageStats(0,180,6);
+  stage='emulator debugging transport recovery';
+  const processBeforeRecovery=debugPid;
+  android('forward','--remove',`tcp:${port}`);cdp.socket.close();
+  await until(()=>cdp.evaluate("Boolean(document.querySelector('.match'))"),'The dropped emulator debugging transport was not restored.');
+  assert.equal(debugPid,processBeforeRecovery,'Transport recovery must not restart the app.');
+  assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),savedBeforeLanguages,'Transport recovery must preserve the entire game.');
+  await averageStats(0,180,6);
   console.log('Native multilingual checks passed: German, Spanish, French and Brazilian Portuguese system locales, translated calculators/exits, manual override/restart, return to system, saved names/scores/averages preserved.');
  }
  const activities=android('shell','dumpsys','activity','activities');
