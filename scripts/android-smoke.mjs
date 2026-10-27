@@ -406,9 +406,10 @@ try{
   const rows=await cdp.evaluate("[...document.querySelectorAll('.cricket-scroll tbody tr>th')].map(row=>row.textContent.trim())");
   assert.equal(rows.length,9);assert.match(rows[6],/Double/i);assert.match(rows[7],/Triple/i);assert.match(rows[8],/Bull/i);
   if(versionCode>=19){
-   stage='Cricket scoreboard scroll handoff';
+   stage='Cricket scoreboard page scrolling';
    await prepareNativeBack();
    const before=await cdp.evaluate("(async()=>{const e=document.querySelector('.cricket-scroll');e.scrollTop=e.scrollHeight;e.scrollIntoView({block:'center'});await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));window.__ocheSwipe=null;document.addEventListener('touchstart',event=>{window.__ocheSwipe={onBoard:Boolean(event.target.closest('.cricket-scroll')),x:event.touches[0].clientX,y:event.touches[0].clientY};},{once:true,passive:true});return {page:scrollY,table:e.scrollTop,scale:devicePixelRatio};})()");
+   if(versionCode>=20)assert.equal(await cdp.evaluate("(()=>{const e=document.querySelector('.cricket-scroll');return e.scrollHeight<=e.clientHeight;})()"),true,'All Cricket targets must be visible without internal vertical scrolling.');
    // Drive Android's touchscreen, including the WebView's native gesture handling.
    // Accessibility bounds are screen pixels and already include the system insets.
    android('shell','uiautomator','dump','/data/local/tmp/oche-window.xml');
@@ -426,8 +427,8 @@ try{
    android('shell','input','touchscreen','swipe',String(x),String(y),String(x),String(endY),'400');
    await until(()=>cdp.evaluate("Boolean(window.__ocheSwipe)"),'Android must deliver the swipe to the app.');
    assert.equal(await cdp.evaluate('window.__ocheSwipe.onBoard'),true,'The native swipe must start inside the scoreboard.');
-   await until(()=>cdp.evaluate(`scrollY>${before.page}`),'Swiping up at the Cricket table bottom must continue scrolling down the page.');
-   assert.equal(await cdp.evaluate("document.querySelector('.cricket-scroll').scrollTop"),before.table,'The table stays at its bottom while the page scrolls.');
+   await until(()=>cdp.evaluate(`scrollY>${before.page}`),'Swiping up over the Cricket scoreboard must scroll down the page.');
+   assert.equal(await cdp.evaluate("document.querySelector('.cricket-scroll').scrollTop"),before.table,'The target rows must stay in place while the page scrolls.');
    await pause(250);
    stage='extended Cricket targets';
   }
@@ -435,7 +436,7 @@ try{
   if(versionCode>=16){
    assert.equal(await cdp.evaluate("document.querySelectorAll('#category-number').length"),0,'Cricket ring marks must not ask for a number.');
    assert.equal(await cdp.evaluate("document.querySelector('#add-dart').disabled"),false,'A Double selection must be ready to add.');
-   assert.equal(await cdp.evaluate("(()=>{const e=document.querySelector('.cricket-scroll');e.scrollTop=e.scrollHeight;return e.scrollTop>0&&e.clientHeight<=300;})()"),true,'The Cricket scoreboard must scroll in a bounded panel.');
+   if(versionCode<20)assert.equal(await cdp.evaluate("(()=>{const e=document.querySelector('.cricket-scroll');e.scrollTop=e.scrollHeight;return e.scrollTop>0&&e.clientHeight<=300;})()"),true,'The earlier Cricket scoreboard must scroll in a bounded panel.');
   }else{
    assert.equal(await cdp.evaluate("document.querySelector('#add-dart').disabled"),true,'Category entry must require an actual numbered field.');
    await cdp.evaluate("(()=>{const select=document.querySelector('#category-number');select.value='20';select.dispatchEvent(new Event('change',{bubbles:true}));})()");

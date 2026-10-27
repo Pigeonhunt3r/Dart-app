@@ -2,13 +2,21 @@
 
 This records development checks, not commercial store readiness.
 
+## Preview 1.0.18 full-height Cricket scoreboard
+
+Restores the full-height Cricket/Cut-throat target table requested by the user. All Classic/Extended rows are in the page flow, with no max-height or internal vertical scrolling. Only extra player columns scroll internally; vertical swipes over the table scroll the page directly. Target labels remain pinned horizontally and scoring/Undo preserve the horizontal position.
+
+Local validation passed: 84 unit tests, all eight browser suites, syntax, web export, Android debug/unsigned release APK/AAB builds and lint (0 errors, 2 existing warnings). Browser regression checks verify no vertical table overflow, upward/downward touch and wheel gestures moving the page from the middle of the table, all target rows, eight-player horizontal scrolling, pinned target labels and horizontal position preservation through scoring/Undo. Existing full-game, language, storage and session checks also pass.
+
+The immutable snapshot verifies its existing Preview signer and exact source assets. Publication requires Android 15/16 checks using a real Android touchscreen swipe on the visible Bull row, a check that the touch lands inside the scoreboard, and verification that the full-height table has no vertical overflow while the page scrolls.
+
 ## Preview 1.0.17 Cricket scroll handoff
 
 Reproduced a vertical scroll trap: both touch swipes and mouse-wheel input at the table’s bottom left the page fixed at scrollY 101. The Cricket/Cut-throat table now allows normal scroll chaining. Rows scroll first while the table has room; gestures at either edge continue scrolling the page. Horizontal columns, sticky headings and table-position preservation remain available.
 
 Local checks passed: 84 unit tests, all eight browser suites, syntax, web export, Android debug/unsigned release APK/AAB builds and lint (0 errors, 2 existing warnings). The variant suite exercises physical touch and wheel input at both table edges, table-first scrolling, sticky labels and position preservation. A pre-existing dialog reload assertion ran before app startup; both home-page reload checks now wait for the first game card before counting all twelve. The dialog and average suites passed after the wait fix.
 
-The immutable snapshot verifies the preserved Preview signing certificate and exact assets. The first tag failed its new WebView CDP touch-injection check before publication. The second tag uses Android touchscreen input with a visible accessibility target, verifies the touch starts inside the table, and records gesture/scroll diagnostics. Its APK bytes are identical to the first snapshot. Publication requires Android 15/16 checks, including the native swipe at the table bottom continuing through the page.
+The immutable snapshot verifies the preserved Preview signing certificate and exact assets. The first tag failed its new WebView CDP touch-injection check before publication. The second tag uses Android touchscreen input with a visible accessibility target, verifies the touch starts inside the table, and records gesture/scroll diagnostics. Its APK bytes are identical to the first snapshot. The second tag confirmed that the touch reached the scoreboard but did not move the page despite overscroll-behavior auto. Neither 1.0.17 tag was published. Preview 1.0.18 replaces this bounded table with the full-height layout requested by the user.
 
 ## Preview 1.0.16 Around skips and visible winners
 

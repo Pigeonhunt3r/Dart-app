@@ -88,19 +88,14 @@ const labels=await page.locator('.cricket-scroll tbody tr > th').allTextContents
 assert.equal(labels.length,9);assert.match(labels[6],/Double/i);assert.match(labels[7],/Triple/i);assert.match(labels[8],/Bull/i);
 const board=page.locator('.cricket-scroll');
 assert.equal(await board.getAttribute('tabindex'),'0');
-assert.ok(await board.evaluate(e=>e.scrollHeight>e.clientHeight&&e.clientHeight<=300));
-await board.hover();const pageTop=await page.evaluate(()=>scrollY);await page.mouse.wheel(0,200);
-await page.waitForFunction(()=>document.querySelector('.cricket-scroll').scrollTop>0);
-const boardTop=await board.evaluate(e=>e.scrollTop);
-assert.equal(await page.evaluate(()=>scrollY),pageTop,'The table scrolls first while it still has rows to reveal.');
-assert.ok(await page.locator('.cricket-scroll thead th').first().evaluate(e=>{const r=e.getBoundingClientRect(),b=e.closest('.cricket-scroll').getBoundingClientRect();return Math.abs(r.top-b.top)<=2;}),'Player/target headings stay visible while the table scrolls.');
-// Scrolling on either table edge must continue through the page, not trap gestures.
+assert.ok(await board.evaluate(e=>e.scrollHeight<=e.clientHeight),'All target rows must fit naturally, without an internal vertical scrollbar.');
+// Both touch and wheel gestures over the full-height table scroll the page directly.
 const touch=await page.context().newCDPSession(page);
-for(const input of ['wheel','touch'])for(const edge of ['bottom','top']){
- await board.evaluate(async(e,edge)=>{e.scrollTop=edge==='bottom'?e.scrollHeight:0;e.scrollIntoView({block:'center'});await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));},edge);
- const before=await page.evaluate(()=>({page:scrollY,table:document.querySelector('.cricket-scroll').scrollTop}));
- assert.ok(before.page>0,'The page must have room to scroll above the scoreboard.');
- const box=await board.boundingBox(),x=box.x+box.width/2,y=box.y+box.height*(edge==='bottom'?.8:.2),direction=edge==='bottom'?1:-1;
+for(const input of ['wheel','touch'])for(const direction of [1,-1]){
+ await board.evaluate(async e=>{e.scrollIntoView({block:'center'});await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
+ const before=await page.evaluate(()=>scrollY);
+ assert.ok(before>0,'The page must have room to scroll above the scoreboard.');
+ const box=await board.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
  if(input==='wheel'){await page.mouse.move(x,y);await page.mouse.wheel(0,direction*120);}else{
   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
   for(let step=1;step<=10;step++){
@@ -109,17 +104,14 @@ for(const input of ['wheel','touch'])for(const edge of ['bottom','top']){
   }
   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  }
- await page.waitForFunction(({direction,top})=>direction*(scrollY-top)>0,{direction,top:before.page});
+ await page.waitForFunction(({direction,top})=>direction*(scrollY-top)>0,{direction,top:before});
  await page.waitForTimeout(250); // Allow the physical gesture's momentum to finish.
- assert.equal(await board.evaluate(e=>e.scrollTop),before.table,`${input} at the ${edge} moves the page, with the table at its limit.`);
+ assert.equal(await board.evaluate(e=>e.scrollTop),0,`${input} over the table must scroll the page instead of hiding target rows.`);
 }
 await touch.detach();
-await board.evaluate((e,top)=>{e.scrollTop=top;},boardTop);
-
 await page.locator('[data-hit=double]').click();assert.equal(await page.locator('#category-number').count(),0);assert.equal(await page.locator('#add-dart').isEnabled(),true);
-assert.equal(await page.locator('#pending-dart').innerText(),'Double');assert.equal(await board.evaluate(e=>e.scrollTop),boardTop);
+assert.equal(await page.locator('#pending-dart').innerText(),'Double');
 assert.equal((await state()).players[0].marks.double||0,0);await page.locator('#add-dart').click();
-assert.equal(await board.evaluate(e=>e.scrollTop),boardTop);
 assert.equal((await state()).players[0].marks.double,1);assert.equal((await state()).players[0].marks[20]||0,0);
 await page.locator('#undo').click();assert.equal((await state()).players[0].marks.double||0,0);
 await page.locator('#calculator').click();await page.locator('#calculator-credit').selectOption('double');
@@ -146,20 +138,21 @@ for(const n of [20,19,18,17,16,15])await visit(n,3);await visit(25,2);await visi
 await page.evaluate(()=>{const data=JSON.parse(localStorage.getItem('dartclub'));delete data.game.options.cricketVariant;for(const old of data.history)delete old.options.cricketVariant;localStorage.setItem('dartclub',JSON.stringify(data));});
 await page.reload();await page.locator('#rematch').click();assert.equal((await state()).options.cricketVariant,'classic');assert.equal(await page.locator('.cricket-scroll tbody tr').count(),7);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-// Horizontal and vertical board positions survive live scoring with eight players.
+// Extra player columns scroll horizontally and retain their position during scoring.
 await leave();await page.locator('[data-mode=cutthroat]').click();
 for(let i=2;i<8;i++)await page.locator('#add-player').click();
 for(let i=0;i<8;i++)await page.locator('[name=player]').nth(i).fill(`Player ${i+1} with long name`);
 await page.locator('.start-button').click();await page.setViewportSize({width:320,height:720});
 await board.hover();await page.mouse.wheel(500,200);
-await page.waitForFunction(()=>{const e=document.querySelector('.cricket-scroll');return e.scrollLeft>0&&e.scrollTop>0;});
-const position=await board.evaluate(e=>({left:e.scrollLeft,top:e.scrollTop}));
+await page.waitForFunction(()=>document.querySelector('.cricket-scroll').scrollLeft>0);
+assert.equal(await board.evaluate(e=>e.scrollTop),0);
+const position=await board.evaluate(e=>e.scrollLeft);
 assert.ok(await page.locator('.cricket-scroll tbody th').first().evaluate(e=>{const r=e.getBoundingClientRect(),b=e.closest('.cricket-scroll').getBoundingClientRect();return Math.abs(r.left-b.left)<=2;}),'Target labels stay visible when the player columns scroll.');
 await page.locator('[data-hit=double]').click();await page.locator('#add-dart').click();
-assert.deepEqual(await board.evaluate(e=>({left:e.scrollLeft,top:e.scrollTop})),position);
+assert.deepEqual(await board.evaluate(e=>e.scrollLeft),position);
 assert.equal((await state()).players[0].marks.double,1);assert.ok((await state()).players.every(p=>p.score===0));
-await page.locator('#undo').click();assert.deepEqual(await board.evaluate(e=>({left:e.scrollLeft,top:e.scrollTop})),position);
+await page.locator('#undo').click();assert.deepEqual(await board.evaluate(e=>e.scrollLeft),position);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 assert.deepEqual(errors,[]);
-console.log('Variant checks passed: top player scores, Around skips through final stages, visible/focused inline and calculator winners, win reload/undo, classic and legacy rematches, scrolling Cricket scoreboard with touch/wheel page handoff at both edges, numberless closing marks, scroll preservation, exclusive category credit, calculator drafts, reload and full wins.');
+console.log('Variant checks passed: top player scores, Around skips through final stages, visible/focused inline and calculator winners, win reload/undo, classic and legacy rematches, full-height Cricket scoreboard with direct touch/wheel page scrolling, numberless closing marks, scroll preservation, exclusive category credit, calculator drafts, reload and full wins.');
 await browser.close();
