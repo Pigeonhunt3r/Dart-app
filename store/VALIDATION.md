@@ -2,6 +2,16 @@
 
 This records development checks, not commercial store readiness.
 
+## Preview 1.0.20 six offline languages
+
+Adds German, Spanish, French and Brazilian Portuguese alongside English and Danish. Each translated catalogue has all 408 entries with matching interpolation placeholders. All current literal UI translation keys are covered. Language resolution uses the primary device language, normalizes regional German/Spanish/French variants and maps Portuguese variants to Brazilian Portuguese. All six choices are available in the in-app picker and Android locale configuration. Manual preferences persist separately from the saved game. The old-WebView compatibility message and native fallback exit strings are localized too.
+
+The catalogues are bundled under `src/locales/`, included in the web server’s explicit public-asset list, Android assets, exported web package and service-worker cache. Checkout fields, SVG accessible names, mode names/tags, finish selectors, Bust buttons and glossary labels now use translations. The one-player scoreboard heading uses the existing singular label. Bust messages are stored in language-independent form so a third-dart Bust without a padded miss remains classified correctly after translation/reload.
+
+Local checks passed: 85 unit tests, all eight browser suites, syntax, web export, Android debug/unsigned release APK/AAB builds and lint (0 errors, 2 existing warnings). The localized suite was rerun after the final wording changes. It checks all 12 rulebooks in each new language, regional selection, translated checkout/calculator/privacy/confirmation content, third-dart Bust/averages, unchanged saved names/state, offline manual/System switching, native-name choices, restored winner translations and fully visible phone result cards. Home/match layouts fit 320, 390, 412 and 1440px. Screenshots inspected: `1.0.20-languages.png`, `1.0.20-spanish.png`, `1.0.20-french-rules.png`, `1.0.20-portuguese.png` in `store/screenshots/`.
+
+Native publication checks additionally switch the exact APK through German, Spanish, French and Portuguese Android locales, translated calculator/Back dialogs, manual Spanish over Portuguese, process-death persistence and return to System/English, with saved names/scores/averages unchanged. Emulator diagnostic queries have bounded retries for the previously observed IME timeouts and clear only the isolated emulator’s unrelated launcher ANR if it blocks app focus. CI uses the runner’s installed Chrome when available, with pinned Playwright Chromium installation as fallback, avoiding the repeated browser-setup stalls. Exact-APK Android 15/16 checks remain required for publication.
+
 ## Preview 1.0.19 ascending Cricket targets
 
 Cricket and Cut-throat show 15, 16, 17, 18, 19, 20, Double, Triple and Bull in the scoreboard and hit buttons. First-open-target guidance and calculator defaults follow the same order. Classic/legacy variants use 15–20 then Bull. English/Danish rule text matches the displayed list. Marks remain keyed by target number/category, so reordering does not move saved hits to another row.

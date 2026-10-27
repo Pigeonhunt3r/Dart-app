@@ -141,7 +141,7 @@ public final class MainActivity extends ComponentActivity {
             synchronized (LANGUAGE_LOCK) { return committedLanguagePreference; }
         }
         @JavascriptInterface public boolean setPreference(String value) {
-            if (!"system".equals(value) && !"en".equals(value) && !"da".equals(value)) return false;
+            if (!java.util.Arrays.asList("system", "en", "da", "de", "es", "fr", "pt-BR").contains(value)) return false;
             synchronized (LANGUAGE_LOCK) {
                 if (!languageSettings.edit().putString("language", value).commit()) return false;
                 committedLanguagePreference = value;

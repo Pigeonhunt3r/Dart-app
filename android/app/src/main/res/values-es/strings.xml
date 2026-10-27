@@ -1,0 +1,6 @@
+<resources>
+    <string name="close_title">¿Cerrar Oche Club?</string>
+    <string name="close_message">Tu partida actual se guarda automáticamente en este dispositivo.</string>
+    <string name="close_yes">Cerrar app</string>
+    <string name="close_no">Seguir jugando</string>
+</resources>

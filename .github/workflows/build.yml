@@ -36,8 +36,18 @@ jobs:
           npm ci --ignore-scripts
           npm run check
           npm test
-      - name: Install browser used by the smoke test
-        run: npx playwright install --with-deps chromium
+      - name: Select browser for the smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v google-chrome >/dev/null 2>&1; then
+            browser_path="$(command -v google-chrome)"
+          else
+            npx playwright install --with-deps chromium
+            browser_path="$(node --input-type=module -e 'import {chromium} from "playwright"; process.stdout.write(chromium.executablePath())')"
+          fi
+          "$browser_path" --version
+          echo "CHROMIUM_PATH=$browser_path" >> "$GITHUB_ENV"
       - name: Exercise all games, scoring and offline play
         shell: bash
         run: |
@@ -53,7 +63,6 @@ jobs:
           }
           if(!ready)throw new Error('App server did not become ready');
           JS
-          export CHROMIUM_PATH="$(node --input-type=module -e 'import {chromium} from "playwright"; process.stdout.write(chromium.executablePath())')"
           npm run test:browser
       - name: Ensure Android build packages are installed
         shell: bash

@@ -1,0 +1,6 @@
+<resources>
+    <string name="close_title">Oche Club schließen?</string>
+    <string name="close_message">Dein aktuelles Spiel wird automatisch auf diesem Gerät gespeichert.</string>
+    <string name="close_yes">App schließen</string>
+    <string name="close_no">Weiterspielen</string>
+</resources>

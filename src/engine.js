@@ -1,17 +1,17 @@
 import {t} from './i18n.js';
 export const MODES=[
 {id:'x01',name:'501 & X01',tag:t("The classic"),icon:'01',description:t("301, 501, 701 or 1001. Reach exactly zero."),rules:t("Subtract each score from your starting total and reach exactly 0. In double-out, your last dart must be a double, including bullseye. Going below 0, leaving 1 in double-out, or finishing on the wrong field is a bust: every point from that turn is cancelled.")},
-{id:'cricket',name:'Cricket',tag:t("Tactical"),icon:'✳',description:t("Close 15–20, Double, Triple and Bull."),rules:t("Extended Cricket has nine rows: 15, 16, 17, 18, 19, 20, Double, Triple and Bull. Close each row with three marks. On a number, single/double/triple gives one/two/three marks. Choose Double or Triple and Add dart for one closing mark without choosing a number. Those two rows award no extra points. One dart counts toward one row only. Bullseye gives two Bull marks. Extra hits on numbers and Bull score while an opponent has that row open. Close all rows and have at least as many points as every opponent to win. Classic mode uses the six numbers and Bull without separate Double/Triple rows.")},
-{id:'cutthroat',name:'Cut-throat Cricket',tag:t("Tactical"),icon:'⚔',description:t("Cricket with penalty points for your opponents."),rules:t("Use the same targets and one-row-per-dart choice as Cricket. Extra hits on numbers and Bull add penalty points to each opponent whose row is still open. Close every row and have the fewest penalty points to win; a tie is enough. Extended mode adds separate Double and Triple rows before Bull. Choose Double or Triple and Add dart for one closing mark without choosing a number; those two rows award no extra points. Classic mode has only 15–20 and Bull.")},
+{id:'cricket',name:t('Cricket'),tag:t("Tactical"),icon:'✳',description:t("Close 15–20, Double, Triple and Bull."),rules:t("Extended Cricket has nine rows: 15, 16, 17, 18, 19, 20, Double, Triple and Bull. Close each row with three marks. On a number, single/double/triple gives one/two/three marks. Choose Double or Triple and Add dart for one closing mark without choosing a number. Those two rows award no extra points. One dart counts toward one row only. Bullseye gives two Bull marks. Extra hits on numbers and Bull score while an opponent has that row open. Close all rows and have at least as many points as every opponent to win. Classic mode uses the six numbers and Bull without separate Double/Triple rows.")},
+{id:'cutthroat',name:t('Cut-throat Cricket'),tag:t("Tactical"),icon:'⚔',description:t("Cricket with penalty points for your opponents."),rules:t("Use the same targets and one-row-per-dart choice as Cricket. Extra hits on numbers and Bull add penalty points to each opponent whose row is still open. Close every row and have the fewest penalty points to win; a tie is enough. Extended mode adds separate Double and Triple rows before Bull. Choose Double or Triple and Add dart for one closing mark without choosing a number; those two rows award no extra points. Classic mode has only 15–20 and Bull.")},
 {id:'around',name:t("Around the World"),tag:t("Precision"),icon:'◎',description:t("Advance through 1–20, then Double, Triple and Bull."),rules:t("Follow 1–20, then Double, Triple and Bull. On your current numbered target, a single advances one target, a double two and a triple three, including across the final Double and Triple stages. D20 leaves Triple; T20 leaves Bull. If Double or Triple remains, hit any numbered field of that ring to advance one stage. Bull (25 or 50) must always be hit to win. Classic mode advances one target per hit through 1–20, then Bull.")},
 {id:'clock',name:t("Around the Doubles"),tag:t("Precision"),icon:'◷',description:t("All 20 doubles. The ultimate practice round."),rules:t("Hit double 1 through double 20 in order. Only your current double counts. The first player to reach and hit double 20 wins.")},
-{id:'shanghai',name:'Shanghai',tag:t("7 rounds"),icon:'✧',description:t("Single, double and triple on the same number."),rules:t("Play seven rounds with targets 1 through 7. Only the current target scores. Hit its single, double and triple in the same turn for Shanghai and an immediate win. Otherwise, the highest score after seven rounds wins. Tied scores share the win.")},
-{id:'halve',name:'Halve-it',tag:t("9 rounds"),icon:'½',description:t("Hit the target or halve your score."),rules:t("Start at 40. The targets are 15, 16, double, 17, 18, triple, 19, 20 and bull. Only hits on the target score. If all three darts miss the target, halve your score, rounding down. The highest score after nine rounds wins.")},
-{id:'countup',name:'Count Up',tag:t("8 rounds"),icon:'↑',description:t("24 darts. How many points can you score?"),rules:t("Every point counts. Each player has eight turns of three darts. The highest total wins. Tied scores share the win.")},
-{id:'baseball',name:'Baseball',tag:'9 innings',icon:'◇',description:t("Nine innings. Score runs on the inning number."),rules:t("In innings 1 through 9, aim for the inning number. A single scores one run, a double two and a triple three. Other fields score nothing. The most runs after nine innings wins. Ties share the win.")},
-{id:'killer',name:'Killer',tag:t("Survival"),icon:'ϟ',description:t("Become a killer and take your opponents’ lives."),rules:t("Players receive different targets starting at 1, and three lives each. Hit your own double to become a killer. Then each dart in an opponent’s double takes one of their lives. A killer who loses a life also loses killer status: hit your own double again to regain it. The last survivor wins.")},
-{id:'elimination',name:'Elimination',tag:t("Race to 301"),icon:'⊘',description:t("Reach 301 and reset your opponents’ scores."),rules:t("Build your score from 0 to exactly 301. After each dart, reset any opponent whose score matches your new score to 0. Going over 301 busts the whole turn: your score and every affected opponent’s score return to their values at the start of the turn. The first to reach 301 wins.")},
-{id:'golf',name:'Golf',tag:t("9 holes"),icon:'⚑',description:t("The fewest strokes over nine holes wins."),rules:t("Holes 1 through 9 use the hole number as their target. A double costs 1 stroke, a triple 2, a single 3 and a miss 5. Your LAST dart determines the hole’s score. Stop your turn early to keep a good result. The fewest strokes after nine holes wins.")}
+{id:'shanghai',name:t('Shanghai'),tag:t("7 rounds"),icon:'✧',description:t("Single, double and triple on the same number."),rules:t("Play seven rounds with targets 1 through 7. Only the current target scores. Hit its single, double and triple in the same turn for Shanghai and an immediate win. Otherwise, the highest score after seven rounds wins. Tied scores share the win.")},
+{id:'halve',name:t('Halve-it'),tag:t("9 rounds"),icon:'½',description:t("Hit the target or halve your score."),rules:t("Start at 40. The targets are 15, 16, double, 17, 18, triple, 19, 20 and bull. Only hits on the target score. If all three darts miss the target, halve your score, rounding down. The highest score after nine rounds wins.")},
+{id:'countup',name:t('Count Up'),tag:t("8 rounds"),icon:'↑',description:t("24 darts. How many points can you score?"),rules:t("Every point counts. Each player has eight turns of three darts. The highest total wins. Tied scores share the win.")},
+{id:'baseball',name:t('Baseball'),tag:t('9 innings'),icon:'◇',description:t("Nine innings. Score runs on the inning number."),rules:t("In innings 1 through 9, aim for the inning number. A single scores one run, a double two and a triple three. Other fields score nothing. The most runs after nine innings wins. Ties share the win.")},
+{id:'killer',name:t('Killer'),tag:t("Survival"),icon:'ϟ',description:t("Become a killer and take your opponents’ lives."),rules:t("Players receive different targets starting at 1, and three lives each. Hit your own double to become a killer. Then each dart in an opponent’s double takes one of their lives. A killer who loses a life also loses killer status: hit your own double again to regain it. The last survivor wins.")},
+{id:'elimination',name:t('Elimination'),tag:t("Race to 301"),icon:'⊘',description:t("Reach 301 and reset your opponents’ scores."),rules:t("Build your score from 0 to exactly 301. After each dart, reset any opponent whose score matches your new score to 0. Going over 301 busts the whole turn: your score and every affected opponent’s score return to their values at the start of the turn. The first to reach 301 wins.")},
+{id:'golf',name:t('Golf'),tag:t("9 holes"),icon:'⚑',description:t("The fewest strokes over nine holes wins."),rules:t("Holes 1 through 9 use the hole number as their target. A double costs 1 stroke, a triple 2, a single 3 and a miss 5. Your LAST dart determines the hole’s score. Stop your turn early to keep a good result. The fewest strokes after nine holes wins.")}
 ];
 export function createGame(mode,names,options={}){
  if(!MODES.some(m=>m.id===mode))throw Error(t("Unknown game"));
@@ -51,7 +51,7 @@ export function target(g){
 }
 export function gameMessage(state){
  if(state.winner!==null)return t(state.winner.length===1?'{players} wins!':'{players} win!',{players:state.winner.map(i=>state.players[i].name).join(' & ')});
- if(state.message?.startsWith('Bust!'))return t('Bust! Points from this turn are cancelled.');
+ if(state.message?.startsWith('Bust!')||state.darts?.some(dart=>dart.bust))return t('Bust! Points from this turn are cancelled.');
  return state.message||'';
 }
 function finish(g,indices){g.winner=indices;g.message=gameMessage(g);}
@@ -66,7 +66,7 @@ export function throwDart(state,n,m=1,category='number'){
  if(g.mode==='x01'){
   const left=p.score-v;
   if(left<0||(g.options.doubleOut&&left===1)||(left===0&&g.options.doubleOut&&m!==2)){
-   g.players=structuredClone(g.turnStart);addScoringStats(g.players[g.active],0,3);g.message=t("Bust! Points from this turn are cancelled.");while(g.darts.length<3)g.darts.push({n:0,m:1,bust:true});
+   g.players=structuredClone(g.turnStart);addScoringStats(g.players[g.active],0,3);g.message="Bust! Points from this turn are cancelled.";while(g.darts.length<3)g.darts.push({n:0,m:1,bust:true});
   }else {p.score=left;addScoringStats(p,v,1);if(left===0)finish(g,[g.active]);}
  }else if(['cricket','cutthroat'].includes(g.mode)){
   if(category!=='number'||n>=15){const row=category==='number'?n:category,marks=category==='number'?m:1,old=p.marks[row]||0,extra=Math.max(0,old+marks-3),scored=category==='number'?extra*n:0;p.marks[row]=Math.min(3,old+marks);
@@ -93,7 +93,7 @@ export function throwDart(state,n,m=1,category='number'){
   if(m===2){if(n===p.target)p.killer=true;else if(p.killer){g.players.forEach((q,i)=>{if(i!==g.active&&q.target===n&&q.lives>0){q.lives--;q.killer=false;}});}}
   const alive=g.players.map((q,i)=>q.lives>0?i:-1).filter(i=>i>=0);if(alive.length===1)finish(g,alive);
  }else if(g.mode==='elimination'){
-  if(p.score+v>301){g.players=structuredClone(g.turnStart);g.message=t("Bust! The whole turn is cancelled.");while(g.darts.length<3)g.darts.push({n:0,m:1,bust:true});}
+  if(p.score+v>301){g.players=structuredClone(g.turnStart);g.message="Bust! The whole turn is cancelled.";while(g.darts.length<3)g.darts.push({n:0,m:1,bust:true});}
   else{p.score+=v;if(v>0)g.players.forEach((q,i)=>{if(i!==g.active&&q.score===p.score)q.score=0;});if(p.score===301)finish(g,[g.active]);}
  }
  return g;
@@ -128,7 +128,7 @@ export function throwAroundRing(state,m){
  if(next!==state&&progress>20)next.darts.at(-1).anyRing=m===2?'double':'triple';
  return next;
 }
-export function dartLabel(d){if(d.totalEntry)return 'Total '+d.total;if(d.notThrown||d.bust)return '—';if(d.anyRing)return targetLabel(d.anyRing);const label=d.n===0?t("Miss"):d.n===25?(d.m===2?'Bullseye':'Bull'):(d.m===3?'T':d.m===2?'D':'')+d.n;return d.category&&d.category!=='number'?label+' · '+targetLabel(d.category):label;}
+export function dartLabel(d){if(d.totalEntry)return t('Total')+' '+d.total;if(d.notThrown||d.bust)return '—';if(d.anyRing)return targetLabel(d.anyRing);const label=d.n===0?t("Miss"):d.n===25?(d.m===2?t('Bullseye'):'Bull'):(d.m===3?'T':d.m===2?'D':'')+d.n;return d.category&&d.category!=='number'?label+' · '+targetLabel(d.category):label;}
 // Shortest possible checkout using the darts left in this turn. Bullseye is a double.
 export function checkout(score,dartsLeft=3,doubleOut=true){
  if(!Number.isInteger(score)||score<=0||dartsLeft<1)return null;
@@ -179,7 +179,7 @@ export function bustTurn(state){
  g.turnStart??=structuredClone(g.players);
  if(g.mode==='x01')addScoringStats(g.players[g.active],0,3);
  while(g.darts.length<3)g.darts.push({n:0,m:1,bust:true});
- g.message=t("Bust! Points from this turn are cancelled.");
+ g.message="Bust! Points from this turn are cancelled.";
  return g;
 }
 function possibleTotals(count){

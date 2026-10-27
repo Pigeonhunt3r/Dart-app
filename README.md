@@ -2,7 +2,7 @@
 
 [Download Android-testappen og webversionen](downloads/README.md) · [Automatiske builds](https://github.com/Pigeonhunt3r/Dart-app/actions)
 
-Offline darts scorekeeper for Android and an installable web version, for 1–8 players. English is the default; Danish is selected automatically when the device’s preferred language is Danish. Android 13+ also supports the system’s per-app language setting. Ingen konto, database eller eksterne JavaScript-afhængigheder. Aktuelle spil og fortryd-historik gemmes automatisk lokalt: med bekræftede disk-skrivninger på Android og localStorage i webversionen.
+Offline darts scorekeeper for Android and an installable web version, for 1–8 players. English is the fallback; Danish, German, Spanish, French and Brazilian Portuguese follow the device’s primary language. Android 13+ also supports the system’s per-app language setting. Ingen konto, database eller eksterne JavaScript-afhængigheder. Aktuelle spil og fortryd-historik gemmes automatisk lokalt: med bekræftede disk-skrivninger på Android og localStorage i webversionen.
 
 ## Kør lokalt
 
@@ -84,20 +84,20 @@ The **Dart hits** view uses repeated target taps instead of separate Single, Dou
 
 Tap the **dartboard icon** to open the hit calculator. Choose the exact single, double or triple field on the board, or use the large Bull/Miss buttons, review the dart previews, and press **Done**. Closing this calculator discards its unconfirmed draft. It also has a numeric-total tab for X01 and Count Up. **Bust** in X01/Elimination cancels the whole turn, including any opponent resets.
 
-Every game card has an **ⓘ** rulebook with the aim, rules and an example. X01 shows several legal checkout combinations, including bull routes, when the remaining score is low enough. Only combinations that fit the darts left and finish rule are shown. English is the default; Danish follows the device language.
+Every game card has an **ⓘ** rulebook with the aim, rules and an example. X01 shows several legal checkout combinations, including bull routes, when the remaining score is low enough. Only combinations that fit the darts left and finish rule are shown. Six languages follow the device settings, with a saved manual override and English fallback.
 
 ## GitHub-builds og testdownloads
 
-Kildekode, Gradle-wrapper, lokale skrifter/licenser, tests og vejledninger ligger i dette repository. `downloads/v1.0.19-alpha.1/` indeholder den versionslåste Preview-APK og en web-ZIP, så de kan hentes direkte fra GitHub uden en appbutik.
+Kildekode, Gradle-wrapper, lokale skrifter/licenser, tests og vejledninger ligger i dette repository. `downloads/v1.0.20-alpha.2/` indeholder den versionslåste Preview-APK og en web-ZIP, så de kan hentes direkte fra GitHub uden en appbutik.
 
 GitHub Actions-workflowen bygger og tester ved pushes til `main` og ved pull requests. `v*-alpha.*`-tags udløser desuden en test-prerelease med APK, web-ZIP og checksums, hvis repositoryets Actions og tokenrettigheder tillader det. Et push eller et tag beviser ikke, at workflowen er gennemført; se Actions-resultatet. Ingen Play Store-, App Store- eller hjemmesideudgivelse udføres.
 
-Efter et lokalt Android-build oprettes en ny, versionslåst Preview-download med `npm run package:downloads -- --create-snapshot v1.0.19-alpha.1` (vælg et nyt tag for næste version). Kontroller den med `--verify-snapshot <tag>`. Udgivelsesworkflowen bruger `--publish-snapshot <tag>` til at kopiere de eksakte signerede filer og afviser ændrede certifikater eller forældede kildefiler. Eksisterende snapshots overskrives ikke.
+Efter et lokalt Android-build oprettes en ny, versionslåst Preview-download med `npm run package:downloads -- --create-snapshot v1.0.20-alpha.2` (vælg et nyt tag for næste version). Kontroller den med `--verify-snapshot <tag>`. Udgivelsesworkflowen bruger `--publish-snapshot <tag>` til at kopiere de eksakte signerede filer og afviser ændrede certifikater eller forældede kildefiler. Eksisterende snapshots overskrives ikke.
 
 
 ## Android-installation og lokal lagring
 
-De oprindelige to testdownloads havde samme app-ID og forskellige debug-signaturer. De kan ikke installeres oven på hinanden. Den nye testapp hedder **Oche Club Preview**, har ID `dk.pigeonarmy.ocheclub.preview`, versionCode 21 og versionName `1.0.19-preview`. Den kan installeres ved siden af den gamle app uden at slette dens data. Produktions-ID'et er fortsat `dk.pigeonarmy.ocheclub`.
+De oprindelige to testdownloads havde samme app-ID og forskellige debug-signaturer. De kan ikke installeres oven på hinanden. Den nye testapp hedder **Oche Club Preview**, har ID `dk.pigeonarmy.ocheclub.preview`, versionCode 22 og versionName `1.0.20-preview`. Den kan installeres ved siden af den gamle app uden at slette dens data. Produktions-ID'et er fortsat `dk.pigeonarmy.ocheclub`.
 
 Preview-signerens offentlige certifikatfingeraftryk ligger i `android/preview-signing-cert.sha256`. Den private nøgle ligger uden for Git og skal bevares sikkert af udgiveren. En ny tilfældig nøgle bliver afvist ved oprettelse af offentlige previews; CI må gerne bygge med sin egen midlertidige debug-nøgle, men den build erstatter ikke den versionslåste download.
 
@@ -109,7 +109,7 @@ Samsung-telefonens generelle installationsfejl er endnu ikke diagnosticeret: bru
 
 ## Language
 
-All 12 rulebooks, goals and examples, game controls, calculators, checkout advice, validation messages, privacy/deletion text and Android exit dialogs support English and Danish. Other device languages fall back to English. Language changes preserve games and player names; generated winner and Bust messages use the current language. The PWA follows browser/device language, and Android reads the app’s effective system locale. `src/i18n.js` contains the Danish catalogue and English fallback. No translation service or network access is used.
+All 12 rulebooks, goals/examples, controls, calculators, checkout advice, validation, privacy/deletion text and exit dialogs support English, Danish, German, Spanish, French and Brazilian Portuguese. The primary device language selects a supported translation; unsupported languages fall back to English. Portuguese regional variants use the Brazilian translation. The language badge opens System language plus all six native-language names. Manual choices persist separately from scores and survive restart. System restores browser/Android app-language preferences. Android 13+ advertises all six languages in its per-app settings. All catalogues ship in the APK and offline web cache; there is no translation service or runtime language download. `src/locales/` holds the catalogues, and `src/i18n.js` resolves locales and preferences. Player names and saved scores are not translated.
 
 From 1.0.4, a failed save leaves the score, undo state or deletion unchanged and shows an error. Undo retains the last 200 actions so long games keep a bounded save file. The compatibility message also works before modern JavaScript features are available.
 
@@ -202,3 +202,8 @@ Cricket and Cut-throat show the entire target table in the page again, with no h
 ## Cricket target order (Preview 1.0.19)
 
 Cricket and Cut-throat list targets as 15, 16, 17, 18, 19, 20, Double, Triple and Bull. The scoreboard, hit buttons, first-open-target guidance and English/Danish rules use the same ascending order. Classic games list 15–20 followed by Bull. The full-height table and normal page scrolling remain available.
+
+
+## More offline languages (Preview 1.0.20)
+
+Adds German, Spanish, French and Brazilian Portuguese alongside English/Danish, with automatic primary-device detection, manual overrides, Android app-language registration and localized compatibility/exit messages. All games, rulebooks and scoring screens are translated. Saved games, names, averages and Undo remain intact across language changes. Bust state is stored independently of its translated message, including third-dart busts and restored games.

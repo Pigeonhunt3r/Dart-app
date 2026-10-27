@@ -107,17 +107,23 @@ async function recordedScore(score,expectedDarts=3){
  assert.equal(await cdp.evaluate("document.querySelectorAll('#next').length"),0,'X01 Done must not require a second Next player action.');
  await averageStats(0,501-score,expectedDarts);
 }
+// Bound flaky emulator diagnostic calls so a transient service timeout can be retried.
+function diagnostic(service,...args){
+ return run(adb,['-s',serial,'shell','dumpsys','-t','5',service,...args],{timeout:10000});
+}
 async function prepareNativeBack(){
  // Renderer readiness does not imply the Android window has focus after locale recreation.
  await until(()=>{
-  const activities=android('shell','dumpsys','activity','activities');
-  const windows=android('shell','dumpsys','window');
+  const activities=diagnostic('activity','activities');
+  const windows=diagnostic('window');
+  if(windows.includes('Application Not Responding: com.google.android.apps.nexuslauncher')){android('shell','am','force-stop','com.google.android.apps.nexuslauncher');return false;}
   return activities.split('\n').some(line=>/ResumedActivity/.test(line)&&line.includes(packageName))
    &&windows.split('\n').some(line=>line.includes('mCurrentFocus')&&line.includes(packageName));
  },'App did not regain the native window focus before Back.');
  // Back first dismisses an IME if one is visible; that must not count as an exit request.
- const imeVisible=()=>/mInputShown=true|isInputViewShown=true/.test(android('shell','dumpsys','input_method'));
- if(imeVisible()){
+ const imeVisible=()=>{const state=diagnostic('input_method');if(!/mInputShown=|isInputViewShown=/.test(state))throw Error('IME diagnostic was incomplete.');return /mInputShown=true|isInputViewShown=true/.test(state);};
+ const keyboard=await until(()=>({visible:imeVisible()}),'Android IME state could not be read.');
+ if(keyboard.visible){
   android('shell','input','keyevent','4');
   await until(()=>!imeVisible(),'Keyboard did not close before the native Back test.');
  }
@@ -464,6 +470,41 @@ try{
   await click('#next');await totalVisit(120);await averageStats(0,180,6);
   await cdp.evaluate('window.scrollTo(0,0)');
   await writeFile(`${reportPrefix}-countup-average.png`,execFileSync(adb,['-s',serial,'exec-out','screencap','-p'],{timeout:15000,maxBuffer:8*1024*1024}));
+ }
+ if(versionCode>=22){
+  stage='six-language Android support';
+  const savedBeforeLanguages=await cdp.evaluate('window.OcheGameStore.load()');
+  assert.equal(await cdp.evaluate("window.OcheLocale.setPreference('system')"),true);
+  for(const {locale,language,rules,done,close} of [
+   {locale:'de-DE',language:'de',rules:'Regeln',done:'Fertig',close:'Oche Club schließen?'},
+   {locale:'es-MX',language:'es',rules:'Reglas',done:'Listo',close:'¿Cerrar Oche Club?'},
+   {locale:'fr-CA',language:'fr',rules:'Règles',done:'Valider',close:'Fermer Oche Club ?'},
+   {locale:'pt-BR',language:'pt-BR',rules:'Regras',done:'Concluir',close:'Fechar Oche Club?'}
+  ]){
+   stage='Android language '+language;
+   closeWebView();android('shell','am','force-stop',packageName);
+   android('shell','cmd','locale','set-app-locales',packageName,'--user','0','--locales',locale);
+   launch();await connectWebView();
+   await until(()=>cdp.evaluate(`document.documentElement.lang===${JSON.stringify(language)}&&Boolean(document.querySelector('.match'))`),'The app did not follow Android language '+language);
+   assert.ok((await cdp.evaluate("document.querySelector('#rules').textContent")).includes(rules));
+   assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),savedBeforeLanguages,'Changing Android language must preserve the complete match and names.');
+   await averageStats(0,180,6);
+   await click('#calculator');assert.ok((await cdp.evaluate("document.querySelector('#calculator-done').textContent")).includes(done));await click('#close-calculator');
+   await openThemedExit(close);await cancelThemedDialog();
+  }
+  stage='native manual language override and restart';
+  await click('#language');
+  assert.deepEqual(await cdp.evaluate("[...document.querySelectorAll('#app-language option')].map(option=>option.value)"),['system','en','da','de','es','fr','pt-BR']);
+  await cdp.evaluate("document.querySelector('#app-language').value='es'");await click('#save-language');
+  await until(()=>cdp.evaluate("document.documentElement.lang==='es'&&Boolean(document.querySelector('.match'))"),'Manual Spanish did not override Android Portuguese.');
+  closeWebView();android('shell','am','force-stop',packageName);launch();await connectWebView();
+  assert.equal(await cdp.evaluate('document.documentElement.lang'),'es','The manual language must survive process death.');
+  await click('#language');await cdp.evaluate("document.querySelector('#app-language').value='system'");await click('#save-language');
+  await until(()=>cdp.evaluate("document.documentElement.lang==='pt-BR'&&Boolean(document.querySelector('.match'))"),'System language did not restore Portuguese.');
+  closeWebView();android('shell','am','force-stop',packageName);android('shell','cmd','locale','set-app-locales',packageName,'--user','0','--locales','en');
+  launch();await connectWebView();assert.equal(await cdp.evaluate('document.documentElement.lang'),'en');
+  assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),savedBeforeLanguages);await averageStats(0,180,6);
+  console.log('Native multilingual checks passed: German, Spanish, French and Brazilian Portuguese system locales, translated calculators/exits, manual override/restart, return to system, saved names/scores/averages preserved.');
  }
  const activities=android('shell','dumpsys','activity','activities');
  assert.ok(activities.split('\n').some(line=>/ResumedActivity/.test(line)&&line.includes(packageName)),'App is not the resumed Android activity.');

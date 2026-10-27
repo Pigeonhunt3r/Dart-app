@@ -5,7 +5,7 @@
 - Name: **Oche Club** (chosen working name; publisher must check store/trademark availability).
 - Package/application ID: `dk.pigeonarmy.ocheclub`. Confirm before the first Play upload; the ID cannot subsequently be changed for that listing.
 - Model: one-time paid download, no ads, subscriptions or in-app purchases. Set the price in Play Console; no billing integration is required for an upfront paid listing. Choose paid before launch: Google Play does not allow a published free app to become paid under the same listing.
-- Primary language: English, with Danish localization selected from system settings. Game category: Sports (confirm against the actual Console choices).
+- Primary language: English, with Danish, German, Spanish, French and Brazilian Portuguese localization selected from system settings or the in-app picker. Game category: Sports (confirm against the actual Console choices).
 - Minimum Android: 8.0 / API 26; an up-to-date Android System WebView is required.
 - Compile/target SDK: 36. Check the current Play target API deadline again at submission.
 - Android App Bundle (AAB) for Play. Debug APK is only for local testing, not sale.
@@ -28,7 +28,7 @@ Make darts night simple with Oche Club. Pick a game, enter the players and let t
 • 1–8 players sharing one device; some games require at least two.
 • Tap the dartboard to record hits, then Done; or enter a full X01 turn using the number pad. Bust cancels the turn.
 • Beginner rulebooks behind each game’s info button, undo and automatic local saving.
-• English by default, Danish when selected by device settings.
+• English, Danish, German, Spanish, French and Brazilian Portuguese, following device settings or your saved choice.
 • Offline play. No ads, accounts, subscriptions or in-app purchases.
 
 Local rules vary. The in-app guide describes the supported variants. No online multiplayer or cross-device sync.
