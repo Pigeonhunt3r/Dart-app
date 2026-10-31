@@ -81,6 +81,9 @@ async function connectWebView(){
  });
  cdp=new CDP(socket);
  await cdp.call('Runtime.enable');
+ // DevTools can advertise the requested app URL while its document is still
+ // about:blank. Wait for the packaged app to render before reading its state.
+ await until(()=>cdp.evaluate("location.href.startsWith('https://appassets.androidplatform.net/assets/www/')&&Boolean(document.querySelector('.game-card,.match'))"),'The bundled app did not render after connecting to its WebView.');
 }
 function closeWebView(removeForward=true){
  if(cdp){cdp.close();cdp=null;}
