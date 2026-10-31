@@ -10,7 +10,7 @@ async function choose(mode){await page.locator(`[data-mode=${mode}]`).click();}
 async function names(values){for(let i=0;i<values.length;i++)await fields().nth(i).fill(values[i]);}
 async function winShanghai(){for(const mult of [1,2,3])await throwHit(page,1,mult);await page.locator('.winner').waitFor();}
 async function freshShanghai(){await choose('shanghai');await names(['A','B']);await page.locator('.start-button').click();}
-async function assertFresh(){await page.locator('.game-card').first().waitFor();assert.equal(await page.locator('.game-card').count(),12);assert.equal(await page.evaluate(()=>localStorage.getItem('dartclub')),null);await choose('shanghai');assert.deepEqual(await fields().evaluateAll(inputs=>inputs.map(input=>input.value)),['','']);await page.locator('#back').click();}
+async function assertFresh(){await page.locator('.game-card').first().waitFor();assert.equal(await page.locator('.game-card').count(),12);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dartclub'))?.game??null),null);await choose('shanghai');assert.deepEqual(await fields().evaluateAll(inputs=>inputs.map(input=>input.value)),['','']);await page.locator('#back').click();}
 
 // Every fresh mode starts with required empty fields, rather than generated names.
 for(const id of ['x01','cricket','cutthroat','around','clock','shanghai','halve','countup','baseball','killer','elimination','golf']){
@@ -46,7 +46,7 @@ let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('dartclub')));
 assert.equal(saved.game.mode,'cricket');assert.deepEqual(saved.history,[]);assert.equal(saved.game.winner,null);assert.ok(saved.game.players.every(player=>player.score===0));
 await page.locator('#leave').click();await page.locator('#confirm-accept').click();await assertFresh();
 
-// Ending a completed game clears the roster and saved result, including on reload.
+// Ending a completed game clears the active roster/result while retaining the archive.
 await freshShanghai();await winShanghai();await page.locator('#end-session').click();await assertFresh();await page.reload();await assertFresh();
 
 // A solo roster can continue into a multiplayer mode by adding a named player.

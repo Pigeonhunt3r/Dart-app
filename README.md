@@ -2,7 +2,7 @@
 
 [Download Android-testappen og webversionen](downloads/README.md) · [Automatiske builds](https://github.com/Pigeonhunt3r/Dart-app/actions)
 
-Offline darts scorekeeper for Android and an installable web version, for 1–8 players. English is the fallback; Danish, German, Spanish, French and Brazilian Portuguese follow the device’s primary language. Android 13+ also supports the system’s per-app language setting. Ingen konto, database eller eksterne JavaScript-afhængigheder. Aktuelle spil og fortryd-historik gemmes automatisk lokalt: med bekræftede disk-skrivninger på Android og localStorage i webversionen.
+Offline darts scorekeeper for Android and an installable web version, for 1–8 players. English is the fallback; Danish, German, Spanish, French and Brazilian Portuguese follow the device’s primary language. Android 13+ also supports the system’s per-app language setting. Ingen konto, database eller eksterne JavaScript-afhængigheder. Aktuelle spil, fortryd-historik og de seneste 200 afsluttede kampe gemmes automatisk lokalt: med bekræftede disk-skrivninger på Android og localStorage i webversionen.
 
 ## Kør lokalt
 
@@ -88,16 +88,16 @@ Every game card has an **ⓘ** rulebook with the aim, rules and an example. X01 
 
 ## GitHub-builds og testdownloads
 
-Kildekode, Gradle-wrapper, lokale skrifter/licenser, tests og vejledninger ligger i dette repository. `downloads/v1.0.20-alpha.3/` indeholder den versionslåste Preview-APK og en web-ZIP, så de kan hentes direkte fra GitHub uden en appbutik.
+Kildekode, Gradle-wrapper, lokale skrifter/licenser, tests og vejledninger ligger i dette repository. `downloads/v1.0.21-alpha.1/` indeholder den versionslåste Preview-APK og en web-ZIP, så de kan hentes direkte fra GitHub uden en appbutik.
 
 GitHub Actions-workflowen bygger og tester ved pushes til `main` og ved pull requests. `v*-alpha.*`-tags udløser desuden en test-prerelease med APK, web-ZIP og checksums, hvis repositoryets Actions og tokenrettigheder tillader det. Et push eller et tag beviser ikke, at workflowen er gennemført; se Actions-resultatet. Ingen Play Store-, App Store- eller hjemmesideudgivelse udføres.
 
-Efter et lokalt Android-build oprettes en ny, versionslåst Preview-download med `npm run package:downloads -- --create-snapshot v1.0.20-alpha.3` (vælg et nyt tag for næste version). Kontroller den med `--verify-snapshot <tag>`. Udgivelsesworkflowen bruger `--publish-snapshot <tag>` til at kopiere de eksakte signerede filer og afviser ændrede certifikater eller forældede kildefiler. Eksisterende snapshots overskrives ikke.
+Efter et lokalt Android-build oprettes en ny, versionslåst Preview-download med `npm run package:downloads -- --create-snapshot v1.0.21-alpha.1` (vælg et nyt tag for næste version). Kontroller den med `--verify-snapshot <tag>`. Udgivelsesworkflowen bruger `--publish-snapshot <tag>` til at kopiere de eksakte signerede filer og afviser ændrede certifikater eller forældede kildefiler. Eksisterende snapshots overskrives ikke.
 
 
 ## Android-installation og lokal lagring
 
-De oprindelige to testdownloads havde samme app-ID og forskellige debug-signaturer. De kan ikke installeres oven på hinanden. Den nye testapp hedder **Oche Club Preview**, har ID `dk.pigeonarmy.ocheclub.preview`, versionCode 22 og versionName `1.0.20-preview`. Den kan installeres ved siden af den gamle app uden at slette dens data. Produktions-ID'et er fortsat `dk.pigeonarmy.ocheclub`.
+De oprindelige to testdownloads havde samme app-ID og forskellige debug-signaturer. De kan ikke installeres oven på hinanden. Den nye testapp hedder **Oche Club Preview**, har ID `dk.pigeonarmy.ocheclub.preview`, versionCode 23 og versionName `1.0.21-preview`. Den kan installeres ved siden af den gamle app uden at slette dens data. Produktions-ID'et er fortsat `dk.pigeonarmy.ocheclub`.
 
 Preview-signerens offentlige certifikatfingeraftryk ligger i `android/preview-signing-cert.sha256`. Den private nøgle ligger uden for Git og skal bevares sikkert af udgiveren. En ny tilfældig nøgle bliver afvist ved oprettelse af offentlige previews; CI må gerne bygge med sin egen midlertidige debug-nøgle, men den build erstatter ikke den versionslåste download.
 
@@ -115,7 +115,7 @@ From 1.0.4, a failed save leaves the score, undo state or deletion unchanged and
 
 ## Players and the next game
 
-Every fresh game setup starts with blank name fields. Each player must enter 1–24 characters, with at least one non-space character; surrounding whitespace is trimmed. Rematch preserves the same names, mode and settings while resetting scores and undo. After a win or shared win, choose Rematch, Another mode with the same players, or End session. Continuing shows the named group and pre-fills the next setup; names stay editable, and games that require two players explain when another person must be added. The completed result stays saved until the next game starts successfully. End session clears the game, names and undo history, so the next fresh setup is blank.
+Every fresh game setup starts with blank name fields. Each player must enter 1–24 characters, with at least one non-space character; surrounding whitespace is trimmed. Rematch preserves the same names, mode and settings while resetting scores and undo. After a win or shared win, choose Rematch, Another mode with the same players, or End session. Continuing shows the named group and pre-fills the next setup; names stay editable, and games that require two players explain when another person must be added. Completed results are saved in Match history. End session clears the active game and undo stack, so the next fresh setup is blank; earlier results and their player names remain in history until deleted.
 
 ## Interface refresh (Preview 1.0.6)
 
@@ -207,3 +207,12 @@ Cricket and Cut-throat list targets as 15, 16, 17, 18, 19, 20, Double, Triple an
 ## More offline languages (Preview 1.0.20)
 
 Adds German, Spanish, French and Brazilian Portuguese alongside English/Danish, with automatic primary-device detection, manual overrides, Android app-language registration and localized compatibility/exit messages. All games, rulebooks and scoring screens are translated. Saved games, names, averages and Undo remain intact across language changes. Bust state is stored independently of its translated message, including third-dart busts and restored games.
+
+
+## Match history (Preview 1.0.21)
+
+The history button in the header opens the latest 200 completed matches, newest first. Search players or game names, expand a result to see every player, winners (including ties), final scores/progress/lives and tracked X01/Count Up three-dart averages. Each result includes its mode, variant and local completion date. History works offline in all six languages and remains available while playing.
+
+Completion and its archive entry use one acknowledged save. Rematches, another mode and End session retain earlier results; repeated reloads do not duplicate them. Undoing a winning action retracts only that result. An older active game keeps playing; the one completed result still available in an old save is imported once with Date unavailable, since its original finish time was never tracked. Older games that were already discarded cannot be recovered.
+
+Match history → Clear match history deletes completed results after confirmation while preserving the current game and pending input. About → Delete all saved data also removes the current game, names and Undo. Deletion survives reload and failed writes remain retryable. History stays in the same native/browser storage snapshot as the game, without separate accounts, network calls or sync.

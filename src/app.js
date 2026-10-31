@@ -1,24 +1,28 @@
 import {t,LANGUAGE,LANGUAGES,languagePreference,saveLanguagePreference} from './i18n.js';
 import {guidance} from './guidance.js';
 import {createGameStorage} from './storage.js';
+import {matchId,readMatchHistory,prepareMatchState} from './match-history.js';
 import {MODES,createGame,throwDart,endTurn,completeVisit,throwAroundRing,scoreAverage,target,dartLabel,checkout,checkoutOptions,recordTotal,bustTurn,points,gameMessage,cricketTargets,targetLabel,isExtendedCricket,isExtendedAround} from './engine.js';
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const gameStorage=createGameStorage({nativeStore:window.OcheGameStore,webStore:{getItem:key=>localStorage.getItem(key),setItem:(key,value)=>localStorage.setItem(key,value),removeItem:key=>localStorage.removeItem(key)}});
 const MAX_UNDO=200;
 let screen='home';
-let game=null,history=[],selected='x01',filter=t("All"),storageWarning='',showRules=false,continuingPlayers=null;
+let game=null,history=[],matches=[],selected='x01',filter=t("All"),storageWarning='',showRules=false,continuingPlayers=null;
 let inputMethod='total',entry={digits:'',finish:'',dartsUsed:3,error:'',pending:null};
 function resetEntry(){entry={digits:'',finish:'',dartsUsed:3,error:'',pending:null};}
 function restoreGame(state){if(state?.options){if(state.mode==='around'&&!state.options.aroundVariant)state.options.aroundVariant='classic';if(['cricket','cutthroat'].includes(state.mode)&&!state.options.cricketVariant)state.options.cricketVariant='classic';}return state;}
-try{const saved=JSON.parse(gameStorage.read()||'null');if(saved?.version===1&&MODES.some(m=>m.id===saved.game?.mode)&&Array.isArray(saved.game.players)&&saved.game.players.length&&Array.isArray(saved.history)){game=restoreGame(saved.game);history=saved.history.slice(-MAX_UNDO).map(restoreGame);}}catch{storageWarning=t("Your saved game could not be loaded.");}
-function commitState(nextGame,nextHistory){
- try{gameStorage.write(nextGame?JSON.stringify({version:1,game:nextGame,history:nextHistory}):null);}
+try{const saved=JSON.parse(gameStorage.read()||'null');if(saved?.version===1){matches=readMatchHistory(saved.matches);if(MODES.some(m=>m.id===saved.game?.mode)&&Array.isArray(saved.game.players)&&saved.game.players.length&&Array.isArray(saved.history)){game=restoreGame(saved.game);history=saved.history.slice(-MAX_UNDO).map(restoreGame);}}}catch{storageWarning=t("Your saved game could not be loaded.");}
+function newMatch(mode,names,options){return {...createGame(mode,names,options),matchId:matchId(),historyRecorded:false};}
+function commitState(nextGame,nextHistory,nextMatches=matches,archiveOptions){
+ const changed=nextGame!==game||nextHistory!==history;
+ const prepared=prepareMatchState(nextMatches,game,nextGame,archiveOptions);
+ try{gameStorage.write(prepared.game||prepared.matches.length?JSON.stringify({version:1,game:prepared.game,history:nextHistory,matches:prepared.matches}):null);}
  catch{storageWarning=t('Your change could not be saved. Please try again.');return false;}
- game=nextGame;history=nextHistory;resetEntry();if(!game)continuingPlayers=null;storageWarning='';return true;
+ game=prepared.game;matches=prepared.matches;history=nextHistory;if(changed)resetEntry();if(!game)continuingPlayers=null;storageWarning='';return true;
 }
-function header(){return `<header><a class="brand" href="./index.html" aria-label="${t("Oche Club home")}"><span class="brandmark">${boardIcon()}</span> OCHE<span class="light">CLUB</span><span class="dot"></span></a><div class="header-right"><span class="online"></span> ${t("READY FOR THE NEXT THROW")} <button class="text-button" id="rules">${t("Rules")} <span>→</span></button><button class="text-button" id="about">${t("About")}</button><button class="language-button" id="language" aria-label="${t("App language")}" title="${t("App language")}">${LANGUAGES.find(language=>language.code===LANGUAGE).badge}</button></div></header>`;}
-function shell(body){app.innerHTML=header()+body+`<footer><span>OCHE CLUB / EST. 2026</span><span>${t("Good company. Sharp darts.")}</span><span>${t("MADE FOR GAME NIGHT")} →</span></footer>${storageWarning?`<p role="status" class="storage-warning">${esc(storageWarning)}</p>`:''}`;$('#rules').onclick=()=>{showRules=true;rules();};$('#about').onclick=about;$('#language').onclick=languageSettings;}
+function header(){return `<header><a class="brand" href="./index.html" aria-label="${t("Oche Club home")}"><span class="brandmark">${boardIcon()}</span> OCHE<span class="light">CLUB</span><span class="dot"></span></a><div class="header-right"><span class="online"></span> ${t("READY FOR THE NEXT THROW")} <button class="text-button" id="rules">${t("Rules")} <span>→</span></button><button class="history-button" id="match-history" aria-label="${t('Match history')}" title="${t('Match history')}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.6 7M3 5v6h6m3-5v6l4 2"/></svg><span>${t('Match history')}</span></button><button class="text-button" id="about">${t("About")}</button><button class="language-button" id="language" aria-label="${t("App language")}" title="${t("App language")}">${LANGUAGES.find(language=>language.code===LANGUAGE).badge}</button></div></header>`;}
+function shell(body){app.innerHTML=header()+body+`<footer><span>OCHE CLUB / EST. 2026</span><span>${t("Good company. Sharp darts.")}</span><span>${t("MADE FOR GAME NIGHT")} →</span></footer>${storageWarning?`<p role="status" class="storage-warning">${esc(storageWarning)}</p>`:''}`;$('#rules').onclick=()=>{showRules=true;rules();};$('#about').onclick=about;$('#match-history').onclick=matchHistory;$('#language').onclick=languageSettings;}
 function landing(){screen='home';shell(`<main>${continuingPlayers?continueBanner():`<section class="hero"><div><p class="eyebrow"><span></span> ${t("YOUR DIGITAL DARTS PARTNER")}</p><h1>${t("One throw.")}<br>${t("Every possibility")}<span class="lime">.</span></h1><p class="hero-description">${t("From the first 501 to the night’s last bullseye.")}<br>${t("Pick your game. Gather your friends. We’ll keep score.")}</p><div class="hero-stats"><span><strong>12</strong> ${t("games & variants")}</span><span><strong>1–8</strong> ${t("players")}</span><span><strong>0</strong> ${t("scoring mistakes")}</span></div></div><div class="board-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="board"><div class="board-label">20</div><div class="board-rings"></div><div class="bull"></div><div class="dart">➶</div></div><span class="float-label">${t('TRIPLE 20')} <b>+60</b></span><span class="art-caption">${t('PRECISION MEETS GOOD TIMES.')}</span></div></section>`}<section class="games-section"><div class="section-heading"><div><p class="eyebrow">${t("FIND YOUR FAVOURITE")}</p><h2>${t("What are we playing?")}</h2></div><div class="filters" role="group" aria-label="${t("Filter games")}">${[t("All"),t("Classics"),t("Precision"),t("Party games")].map(f=>`<button data-filter="${f}" class="${filter===f?'chosen':''}">${f}</button>`).join('')}</div></div><div class="game-grid">${MODES.filter(m=>filter===t("All")||(filter===t("Classics")?['x01','cricket','cutthroat','countup']:filter===t("Precision")?['around','clock','shanghai','halve','golf']:['killer','elimination','baseball']).includes(m.id)).map((m,i)=>`<article class="game-card ${m.id==='x01'?'featured':''}"><button class="card-select" data-mode="${m.id}"><div class="card-top"><span class="game-icon">${modeIcon(m.id)}</span><span class="tag">${m.tag}</span></div><div><h3>${m.name}</h3><p>${m.description}</p></div><div class="card-bottom"><span>${['killer','elimination','cutthroat'].includes(m.id)?'2–8':'1–8'} ${t("PLAYERS")}</span><span class="arrow">→</span></div></button><button class="card-info" data-rules="${m.id}" aria-label="${t("Rules for")} ${m.name}" title="${t("Rules for")} ${m.name}"><span aria-hidden="true">i</span></button></article>`).join('')}</div><div class="bottom-note"><span class="game-icon">${modeIcon('around')}</span><div><b>${t("The rules are always close.")}</b><p>${t("Every game has a short guide so everyone can join in. We use the variants described in each guide.")}</p></div></div></section></main>`);
  document.querySelectorAll('[data-rules]').forEach(b=>b.onclick=()=>rules(b.dataset.rules));document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{selected=b.dataset.mode;setup();});document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;landing();});if(continuingPlayers){$('#back-result').onclick=returnToResult;$('#end-roster').onclick=endSession;}if(showRules)rules();}
 function playerField(index,name=''){
@@ -30,7 +34,7 @@ function setup(){
  $('#back').onclick=landing;
  $('#add-player').onclick=()=>{const count=document.querySelectorAll('[name=player]').length;if(count>=8)return;$('#players').insertAdjacentHTML('beforeend',playerField(count));};
  $('#remove-player').onclick=()=>{if($('#players').children.length>1)$('#players').lastElementChild.remove();};
- $('#setup-form').onsubmit=e=>{e.preventDefault();try{const next=createGame(selected,[...document.querySelectorAll('[name=player]')].map(i=>i.value),{start:$('#start')?.value,doubleOut:$('#out')?.value!=='straight',aroundVariant:$('#around-variant')?.value,cricketVariant:$('#cricket-variant')?.value});if(commitState(next,[])){continuingPlayers=null;inputMethod='total';resetEntry();render();window.scrollTo(0,0);}else $('#form-error').textContent=storageWarning;}catch(err){$('#form-error').textContent=err.message;}};
+ $('#setup-form').onsubmit=e=>{e.preventDefault();try{const next=newMatch(selected,[...document.querySelectorAll('[name=player]')].map(i=>i.value),{start:$('#start')?.value,doubleOut:$('#out')?.value!=='straight',aroundVariant:$('#around-variant')?.value,cricketVariant:$('#cricket-variant')?.value});if(commitState(next,[])){continuingPlayers=null;inputMethod='total';resetEntry();render();window.scrollTo(0,0);}else $('#form-error').textContent=storageWarning;}catch(err){$('#form-error').textContent=err.message;}};
  window.scrollTo(0,0);if(showRules)rules(selected);
 }
 function continueBanner(){
@@ -60,7 +64,7 @@ function confirmAction({title,description,accept,cancel,destructive=false,onConf
  app.append(dialog);dialog.showModal();dialog.querySelector('#confirm-cancel').focus();
 }
 function confirmEndGame(){
- confirmAction({title:t('End this game?'),description:t('This ends the current game and clears its saved scores and player names.'),accept:t('End game'),cancel:t('Keep playing'),destructive:true,onConfirm:()=>endSession(false)});
+ confirmAction({title:t('End this game?'),description:t('This ends the current game. Completed matches stay in your history.'),accept:t('End game'),cancel:t('Keep playing'),destructive:true,onConfirm:()=>endSession(false)});
 }
 function confirmCloseApp(){
  confirmAction({title:t('Close Oche Club?'),description:t('Your current game saves automatically on this device.'),accept:t('Close app'),cancel:t('Keep playing'),onConfirm:()=>{window.OcheApp.close();return true;}});
@@ -140,7 +144,7 @@ function gameView(){
  if($('#next'))$('#next').onclick=()=>{const next=game.mode!=='golf'||!game.darts.length?missedVisit(game):game;if(push(endTurn(next)))window.scrollTo(0,0);};
  $('#undo').onclick=()=>{if(history.length){commitState(history.at(-1),history.slice(0,-1));render();}};
  $('#leave').onclick=confirmEndGame;$('#match-rules').onclick=()=>{showRules=true;rules(game.mode);};
- if(won){window.scrollTo(0,0);$('.winner').focus({preventScroll:true});$('#rematch').onclick=()=>{const saved=commitState(createGame(game.mode,game.players.map(q=>q.name),game.options),[]);if(saved){continuingPlayers=null;inputMethod='total';}render();if(saved)window.scrollTo(0,0);};$('#another-mode').onclick=chooseAnotherMode;$('#end-session').onclick=endSession;}
+ if(won){window.scrollTo(0,0);$('.winner').focus({preventScroll:true});$('#rematch').onclick=()=>{const saved=commitState(newMatch(game.mode,game.players.map(q=>q.name),game.options),[]);if(saved){continuingPlayers=null;inputMethod='total';}render();if(saved)window.scrollTo(0,0);};$('#another-mode').onclick=chooseAnotherMode;$('#end-session').onclick=endSession;}
  if(showRules)rules(game.mode);
 }
 function scoreDigit(value){
@@ -217,6 +221,46 @@ function rules(id=game?.mode||selected){
  content(mode);dialog.showModal();dialog.querySelector('#close-rules').onclick=()=>dialog.close();dialog.onclose=()=>{showRules=false;dialog.remove();};dialog.querySelector('select').onchange=e=>content(MODES.find(m=>m.id===e.target.value));
 }
 
+function matchHistory(){
+ const dialog=document.createElement('dialog'),opener=document.activeElement;
+ dialog.className='match-history-dialog';dialog.setAttribute('aria-labelledby','history-title');
+ dialog.innerHTML=`<div class="dialog-heading"><div><p class="eyebrow">OCHE CLUB</p><h2 id="history-title">${t('Match history')}</h2></div><button class="secondary" id="close-history" aria-label="${t('Close')}">✕</button></div><p class="history-description">${t('Your latest 200 completed matches are saved on this device.')}</p><label class="history-search-label" for="history-search">${t('Search players or games')}</label><input type="search" id="history-search" placeholder="${t('Search players or games')}" maxlength="80"><p id="history-count" class="muted" role="status"></p><div id="history-list"></div><div class="history-actions"><button class="secondary" id="clear-history" ${matches.length?'':'disabled'}>${t('Clear match history')}</button></div>`;
+ function modeName(record){return record.mode==='x01'?`${record.options.start||501} · X01`:MODES.find(mode=>mode.id===record.mode).name;}
+ function variant(record){
+  if(record.mode==='x01')return `${record.options.start||501} · ${record.options.doubleOut!==false?t('Double out'):t('Straight out')}`;
+  if(['around','cricket','cutthroat'].includes(record.mode))return (record.mode==='around'?isExtendedAround(record):isExtendedCricket(record))?t('Extended rules'):t('Classic rules');
+  return '';
+ }
+ function finalScore(record,player,index){
+  if(['around','clock'].includes(record.mode)){
+   if(record.winner.includes(index))return t('Finished');
+   const next=target({...record,active:index});return `${t('Next:')} ${next==='Double'?t('Double'):next==='Triple'?t('Triple'):next}`;
+  }
+  if(record.mode==='killer')return t(player.lives===1?'{count} life':'{count} lives',{count:player.lives});
+  return String(player.score);
+ }
+ function draw(){
+  const query=dialog.querySelector('#history-search').value.trim().toLocaleLowerCase(LANGUAGE);
+  const visible=matches.slice().reverse().filter(record=>[modeName(record),variant(record),...record.players.map(player=>player.name)].some(value=>value.toLocaleLowerCase(LANGUAGE).includes(query)));
+  dialog.querySelector('#history-count').textContent=t(matches.length===1?'{count} completed match':'{count} completed matches',{count:matches.length});
+  dialog.querySelector('#history-list').innerHTML=visible.length?visible.map(record=>{
+   const average=['x01','countup'].includes(record.mode),date=new Intl.DateTimeFormat(LANGUAGE,{dateStyle:'medium',timeStyle:'short'}).format(new Date(record.completedAt));
+   return `<details class="history-card" data-match-id="${esc(record.id)}"><summary><span class="history-card-meta"><strong>${esc(modeName(record))}</strong>${record.imported?`<span class="history-date-unknown">${t('Date unavailable')}</span>`:`<time datetime="${esc(record.completedAt)}">${esc(date)}</time>`}</span><span class="history-winner">✧ ${esc(gameMessage(record))}</span><span class="history-variant">${esc(variant(record))}</span><span class="history-expand">${t('View results')} <span aria-hidden="true">⌄</span></span></summary><div class="history-results"><table><caption class="sr-only">${t('Final results')}</caption><thead><tr><th>${t('PLAYER')}</th><th>${t('Result')}</th>${average?`<th>${t('3-dart average')}</th>`:''}</tr></thead><tbody>${record.players.map((player,index)=>{
+    const avg=scoreAverage(record,index);
+    return `<tr class="${record.winner.includes(index)?'history-player-winner':''}"><th scope="row">${esc(player.name)}${record.winner.includes(index)?`<small>${t('Winner')}</small>`:''}</th><td>${esc(finalScore(record,player,index))}</td>${average?`<td>${avg===null?'—':averageFormat.format(avg)}</td>`:''}</tr>`;
+   }).join('')}</tbody></table><p class="muted">${t('Round')} ${record.round}</p></div></details>`;
+  }).join(''):`<div class="history-empty"><span aria-hidden="true">◷</span><h3>${matches.length?t('No matches found'):t('Your next win starts here.')}</h3><p>${matches.length?t('Try another player name or game.'):t('Finish a game to see its results here.')}</p></div>`;
+  dialog.querySelector('#clear-history').disabled=!matches.length;
+ }
+ app.append(dialog);draw();dialog.showModal();dialog.querySelector('#close-history').focus();
+ dialog.querySelector('#close-history').onclick=()=>dialog.close();
+ dialog.onclose=()=>{dialog.remove();if(opener?.isConnected)opener.focus({preventScroll:true});};
+ dialog.querySelector('#history-search').oninput=draw;
+ dialog.querySelector('#clear-history').onclick=()=>confirmAction({title:t('Clear match history?'),description:t('This deletes completed matches. Your current game is kept.'),accept:t('Clear history'),cancel:t('Keep history'),destructive:true,onConfirm:()=>{
+  if(!commitState(game,history,[]))return false;
+  draw();return true;
+ }});
+}
 function languageSettings(){
  const dialog=document.createElement('dialog');dialog.className='language-dialog';
  dialog.innerHTML=`<div class="dialog-heading"><h2>${t('App language')}</h2><button class="secondary" id="close-language" aria-label="${t('Close')}">✕</button></div><p>${t('Choose your language. System follows your device or Android app language.')}</p><label for="app-language">${t('Language')}</label><select id="app-language"><option value="system">${t('System language')}</option>${LANGUAGES.map(language=>`<option value="${language.code}" lang="${language.code}">${esc(language.name)}</option>`).join('')}</select><p role="alert" id="language-error"></p><button class="primary" id="save-language">${t('Apply language')}</button>`;
@@ -227,9 +271,11 @@ function languageSettings(){
 }
 
 function about(){
- const dialog=document.createElement('dialog');dialog.innerHTML=`<div class="dialog-heading"><h2>Oche Club</h2><button class="secondary" id="close-about" aria-label="${t("Close")}">✕</button></div><p class="eyebrow about-version">VERSION 1.0.20 · ${t("PLAY AT THE SAME BOARD")}</p><h3>${t("Your game stays with you")}</h3><p>${t("No ads, accounts, subscriptions or in-app purchases. Games and names stay on this device. The app sends us no information and uses no analytics or advertising tools.")}</p><h3>${t("Privacy and your data")}</h3><p>${t("Player names, your current game and undo history are stored on this device so you can continue later. Do not use sensitive information as player names. Data is not synced to other devices. Delete it below or clear the app’s storage in Android settings. Uninstalling also removes the app’s local data.")}</p><p id="privacy-error" role="alert"></p><button class="secondary" id="clear-data">${t("Delete saved game and player names")}</button><p class="muted">${t("Local rules vary. See the rulebook for the variants we use. Barlow Condensed and DM Sans are used under the SIL Open Font License.")}</p>`;
- app.append(dialog);dialog.showModal();dialog.querySelector('#close-about').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.querySelector('#clear-data').onclick=()=>confirmAction({title:t('Delete saved data?'),description:t('This removes the saved game, player names and undo history from this device.'),accept:t('Delete data'),cancel:t('Keep data'),destructive:true,onConfirm:()=>{if(!commitState(null,[]))return false;dialog.close();landing();return true;}});
+ const dialog=document.createElement('dialog');dialog.innerHTML=`<div class="dialog-heading"><h2>Oche Club</h2><button class="secondary" id="close-about" aria-label="${t("Close")}">✕</button></div><p class="eyebrow about-version">VERSION 1.0.21 · ${t("PLAY AT THE SAME BOARD")}</p><h3>${t("Your game stays with you")}</h3><p>${t("No ads, accounts, subscriptions or in-app purchases. Games and names stay on this device. The app sends us no information and uses no analytics or advertising tools.")}</p><h3>${t("Privacy and your data")}</h3><p>${t("Player names, your current game, undo history and completed matches are stored on this device. Do not use sensitive information as player names. Data is not synced to other devices. Delete it below or clear the app’s storage in Android settings. Uninstalling also removes the app’s local data.")}</p><p id="privacy-error" role="alert"></p><button class="secondary" id="clear-data">${t("Delete all saved data")}</button><p class="muted">${t("Local rules vary. See the rulebook for the variants we use. Barlow Condensed and DM Sans are used under the SIL Open Font License.")}</p>`;
+ app.append(dialog);dialog.showModal();dialog.querySelector('#close-about').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.querySelector('#clear-data').onclick=()=>confirmAction({title:t('Delete saved data?'),description:t('This removes the saved game, player names, undo history and match history from this device.'),accept:t('Delete data'),cancel:t('Keep data'),destructive:true,onConfirm:()=>{if(!commitState(null,[],[]))return false;dialog.close();landing();return true;}});
 }
 window.ocheClubBack=()=>{const d=[...document.querySelectorAll('dialog[open]')].at(-1);if(d){d.close();return true;}if(screen==='setup'){landing();return true;}if(screen==='home'&&continuingPlayers){returnToResult();return true;}if(typeof window.OcheApp?.close==='function'){confirmCloseApp();return true;}return false;};
 function render(){if(game)gameView();else landing();}
+// Archive a completed game from an older app once; active old games keep playing.
+if(game&&game.winner!==null&&!game.historyRecorded)commitState(game,history,matches,{imported:true});
 render();

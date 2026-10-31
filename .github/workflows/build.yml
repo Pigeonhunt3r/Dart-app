@@ -170,3 +170,29 @@ jobs:
               --title "Oche Club $TAG — Android test build" \
               --notes-file store/TEST_RELEASE.md
           fi
+      - name: Verify published bytes and record the tested release in Git
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: node scripts/record-release-proof.mjs
+
+  record-failure:
+    if: ${{ always() && github.ref_type == 'tag' && (needs.build.result == 'failure' || needs.test-release.result == 'failure') }}
+    needs: [build, test-release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+      checks: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Record failed tagged checks for private Git access
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: node scripts/record-ci-failure.mjs

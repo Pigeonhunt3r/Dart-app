@@ -1,7 +1,7 @@
 const KEY='dartclub';
 
 /**
- * Store one serialized game snapshot. Android's narrow native store acknowledges
+ * Store one serialized game/Undo/match-history snapshot. Android's store acknowledges
  * a durable commit; browsers retain localStorage. No game rules live here.
  *
  * Native load(): null = never initialized, '' = deliberately cleared.

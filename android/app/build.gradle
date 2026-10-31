@@ -7,11 +7,11 @@ android {
         applicationId 'dk.pigeonarmy.ocheclub'
         minSdk 26
         targetSdk 36
-        versionCode 22
-        versionName '1.0.20'
+        versionCode 23
+        versionName '1.0.21'
     }
     buildFeatures { buildConfig true }
-    // Both bundled languages must remain available offline after an in-app change.
+    // All bundled languages must remain available offline after an in-app change.
     bundle { language { enableSplit = false } }
     signingConfigs {
         debug {

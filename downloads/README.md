@@ -1,11 +1,11 @@
 # Oche Club Preview downloads
 
-Use **Oche Club Preview 1.0.20** package:
+Use **Oche Club Preview 1.0.21** package:
 
-- [Download Android Preview APK](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.20-alpha.3/OcheClub-1.0.20-preview.apk)
-- [Download web ZIP](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.20-alpha.3/OcheClub-web.zip)
-- [Checksums](v1.0.20-alpha.3/SHA256SUMS.txt)
-- [Build identity and public signing-certificate fingerprint](v1.0.20-alpha.3/BUILD_INFO.json)
+- [Download Android Preview APK](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.21-alpha.1/OcheClub-1.0.21-preview.apk)
+- [Download web ZIP](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.21-alpha.1/OcheClub-web.zip)
+- [Checksums](v1.0.21-alpha.1/SHA256SUMS.txt)
+- [Build identity and public signing-certificate fingerprint](v1.0.21-alpha.1/BUILD_INFO.json)
 - [Test-release notes](../store/TEST_RELEASE.md)
 
 Preview uses `dk.pigeonarmy.ocheclub.preview`, a separate ID from the earlier app, and displays **Oche Club Preview** on Android. It can be installed alongside an older Oche Club copy without deleting its saved games. The two apps have separate local storage.
@@ -16,7 +16,7 @@ The APK is a debug development build for personal testing. The versioned APK is 
 
 The web ZIP needs HTTPS hosting before browser installation on Android or Safari → Add to Home Screen on iPhone. A native iPhone application is a later milestone.
 
-[GitHub test release](https://github.com/Pigeonhunt3r/Dart-app/releases/tag/v1.0.20-alpha.3) · [Build and native-install results](https://github.com/Pigeonhunt3r/Dart-app/actions)
+[GitHub test release](https://github.com/Pigeonhunt3r/Dart-app/releases/tag/v1.0.21-alpha.1) · [Build and native-install results](https://github.com/Pigeonhunt3r/Dart-app/actions)
 
 Version 1.0.2 added acknowledged Android disk saves so the latest score survives an abrupt process stop. The generic Samsung fresh-install error has not yet been reproduced on the user’s phone; no existing-install signature conflict is assumed.
 
@@ -59,3 +59,6 @@ Version 1.0.19 orders Cricket/Cut-throat targets as 15, 16, 17, 18, 19, 20, Doub
 
 
 Version 1.0.20 adds German, Spanish, French and Brazilian Portuguese. All six languages work offline, follow primary device/Android app language, and can be selected from the language badge. Manual changes preserve saved names, scores and averages.
+
+
+Version 1.0.21 adds offline match history for the latest 200 completed games. Open the history icon to search players/games and review dates, rule variants, winners, final scores and tracked averages. Rematches and End session keep completed results; Undo corrects a winning result. Clear history preserves the current game, while About → Delete all saved data removes both. All six languages include the history screens.

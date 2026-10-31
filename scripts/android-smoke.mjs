@@ -394,7 +394,22 @@ try{
   assert.equal(await cdp.evaluate("document.querySelector('#undo').disabled"),true,'Rematch must clear undo history.');
   await winShanghai();await click('#end-session');
   assert.equal(await cdp.evaluate("document.querySelectorAll('.game-card').length"),12);
-  assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),'','End session must delete the saved roster and result.');
+  if(versionCode>=23){
+   const ended=await cdp.evaluate('JSON.parse(window.OcheGameStore.load())');
+   assert.equal(ended.game,null,'End session must clear the active game.');assert.deepEqual(ended.history,[]);
+   assert.deepEqual(ended.matches.map(match=>match.mode),['x01','shanghai','shanghai'],'Completed games must survive rematches and ending the session.');
+   assert.deepEqual(ended.matches[0].winner,[0]);assert.deepEqual(ended.matches[0].players[0].scoringStats,{points:501,darts:11});
+   stage='match history persistence';
+   await click('#match-history');await until(()=>cdp.evaluate("document.querySelectorAll('.history-card').length===3"),'Completed results must appear in native match history.');
+   await click('.history-card summary');assert.match(await cdp.evaluate("document.querySelector('.history-results').textContent"),/Player 1/);
+   await click('#close-history');
+   const archived=await cdp.evaluate('window.OcheGameStore.load()');await closeWebView();android('shell','am','force-stop',packageName);launch();await connectWebView();
+   await until(()=>cdp.evaluate("document.querySelectorAll('.game-card').length===12"),'Home did not return after restarting with only match history.');
+   assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),archived,'History must survive force-stop with no active game.');
+   await click('#match-history');assert.equal(await cdp.evaluate("document.querySelectorAll('.history-card').length"),3);
+   await click('#clear-history');await click('#confirm-cancel');assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),archived,'Cancelling history deletion must preserve results.');
+   await click('#close-history');
+  }else assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),'','End session must delete the saved roster and result.');
   await click('[data-mode="x01"]');
   assert.deepEqual(await roster(),['',''],'A new session must require names again.');
   console.log('Native named-session checks passed: real X01 finish, Shanghai rematch, same roster in another mode and session deletion.');

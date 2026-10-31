@@ -1,16 +1,16 @@
 {
   "name": "oche-club",
-  "version": "1.0.20",
+  "version": "1.0.21",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "check": "node --check src/app.js && node --check src/i18n.js && node --check src/storage.js && node --check src/engine.js && node --check src/guidance.js && node --check server.js && node --check service-worker.js && node --check scripts/export-web.mjs && node --check scripts/package-downloads.mjs && node --check scripts/android-smoke.mjs",
+    "check": "node --check src/app.js && node --check src/i18n.js && node --check src/match-history.js && node --check src/storage.js && node --check src/engine.js && node --check src/guidance.js && node --check server.js && node --check service-worker.js && node --check scripts/export-web.mjs && node --check scripts/package-downloads.mjs && node --check scripts/android-smoke.mjs && node --check scripts/record-release-proof.mjs && node --check scripts/record-ci-failure.mjs",
     "build:web": "node scripts/export-web.mjs",
     "android:debug": "bash scripts/android.sh assembleDebug",
     "android:release": "bash scripts/android.sh assembleRelease bundleRelease",
-    "test:browser": "node e2e/browser.mjs && node e2e/languages.mjs && node e2e/storage.mjs && node e2e/session.mjs && node e2e/variants.mjs && node e2e/visit.mjs && node e2e/dialogs.mjs && node e2e/averages.mjs",
+    "test:browser": "node e2e/browser.mjs && node e2e/languages.mjs && node e2e/storage.mjs && node e2e/session.mjs && node e2e/variants.mjs && node e2e/visit.mjs && node e2e/dialogs.mjs && node e2e/averages.mjs && node e2e/history.mjs",
     "package:downloads": "node scripts/package-downloads.mjs",
     "test:android": "node scripts/android-smoke.mjs"
   },

@@ -1,6 +1,6 @@
 # Android, iPhone and direct installation
 
-For the latest test download, use **Oche Club Preview 1.0.20** from `downloads/README.md`. Its separate preview ID avoids conflicts with the original alpha app.
+For the latest test download, use **Oche Club Preview 1.0.21** from `downloads/README.md`. Its separate preview ID avoids conflicts with the original alpha app.
 
 The shared scorekeeping code and UI are local web assets. Android packages those assets in a native application shell. Export them with `npm run build:web` for an installable web app and for the later iOS shell; no desktop Node server is embedded in the native Android app.
 
@@ -52,3 +52,15 @@ Official starting points:
 - https://developer.apple.com/help/account/provisioning-profiles/create-an-ad-hoc-provisioning-profile
 - https://developer.apple.com/support/web-distribution-eu/
 - https://developer.apple.com/support/alternative-app-marketplace-in-the-eu/
+
+
+## Verify a preview through private Git access
+
+The tagged workflow publishes only after its exact APK passes the build/browser/native gates. It then downloads every published asset and byte-compares it with the tested artifacts. A successful record is stored as a Git note on the source commit:
+
+```sh
+git fetch origin refs/notes/oche-preview-releases:refs/notes/oche-preview-releases
+git notes --ref=refs/notes/oche-preview-releases show <source-commit>
+```
+
+The record contains the tag, workflow run URL, Android APIs and SHA-256/size of all four published files. It can be compared with the immutable download snapshot when private Git access works but the GitHub API is unavailable. Failed tagged job steps and annotations are stored in `refs/notes/oche-preview-failures/<run-id>`. No credentials, signing keys or personal-device data are stored in these notes.

@@ -28,6 +28,7 @@ Make darts night simple with Oche Club. Pick a game, enter the players and let t
 • 1–8 players sharing one device; some games require at least two.
 • Tap the dartboard to record hits, then Done; or enter a full X01 turn using the number pad. Bust cancels the turn.
 • Beginner rulebooks behind each game’s info button, undo and automatic local saving.
+• Offline match history with dates, players, winners, final results and tracked averages.
 • English, Danish, German, Spanish, French and Brazilian Portuguese, following device settings or your saved choice.
 • Offline play. No ads, accounts, subscriptions or in-app purchases.
 

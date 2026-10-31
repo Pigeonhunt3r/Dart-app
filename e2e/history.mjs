@@ -1,0 +1,127 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {throwHit,enterScore,finishVisit} from './controls.mjs';
+import {LANGUAGES,translate} from '../src/i18n.js';
+
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3000';
+const page=await browser.newPage({locale:'en-US',viewport:{width:390,height:844}}),errors=[];
+page.on('pageerror',error=>errors.push(error.message));
+await page.addInitScript(()=>{window.OcheGameStore={load:()=>sessionStorage.getItem('native-game'),save:value=>{
+ if(sessionStorage.getItem('fail-save')==='yes')return false;
+ sessionStorage.setItem('native-game',value);return true;
+}};});
+const saved=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('native-game')));
+const fail=value=>page.evaluate(value=>sessionStorage.setItem('fail-save',value?'yes':'no'),value);
+const openHistory=async()=>{await page.locator('#match-history').click();await page.locator('#history-title').waitFor();};
+async function winShanghai(){for(const m of [1,2,3])await throwHit(page,1,m);await page.locator('.winner').waitFor();}
+async function start(mode,names=['Ana <3> & Bø','Bea']){
+ await page.locator(`[data-mode=${mode}]`).click();
+ for(let i=0;i<names.length;i++)await page.locator('[name=player]').nth(i).fill(names[i]);
+ await page.locator('.start-button').click();
+}
+await page.goto(base);await openHistory();
+assert.equal(await page.locator('.history-card').count(),0);assert.match(await page.locator('.history-empty').innerText(),/Finish a game/);
+assert.equal(await page.locator('#clear-history').isDisabled(),true);await page.locator('#close-history').click();
+assert.equal(await page.locator('#match-history').evaluate(button=>button===document.activeElement),true);
+
+// A winning score and its result commit together; a rejected save is retryable.
+await start('shanghai');await throwHit(page,1);await throwHit(page,1,2);await fail(true);await throwHit(page,1,3);
+assert.equal((await saved()).matches.length,0);assert.equal((await saved()).game.winner,null);
+assert.match(await page.locator('.storage-warning').innerText(),/could not be saved/);
+await fail(false);await page.locator('#add-dart').click();await page.locator('.winner').waitFor();
+let archive=(await saved()).matches;assert.equal(archive.length,1);const firstId=archive[0].id;
+await openHistory();await page.locator('.history-card summary').click();
+assert.match(await page.locator('.history-results').innerText(),/Ana <3> & Bø/);assert.equal(await page.locator('.history-results tbody tr').count(),2);
+assert.equal(await page.locator('.history-player-winner').count(),1);assert.equal(await page.locator('.history-card img').count(),0);
+await page.locator('#history-search').fill('BØ');assert.equal(await page.locator('.history-card').count(),1);
+await page.locator('#history-search').fill('no such player');assert.match(await page.locator('.history-empty').innerText(),/No matches found/);
+await page.locator('#close-history').click();await page.reload();await page.locator('.winner').waitFor();
+assert.equal((await saved()).matches.length,1);
+await page.locator('#undo').click();assert.equal((await saved()).matches.length,0);
+await throwHit(page,1,3);assert.equal((await saved()).matches.length,1);assert.equal((await saved()).matches[0].id,firstId);
+await page.locator('#rematch').click();await winShanghai();
+archive=(await saved()).matches;assert.equal(archive.length,2);assert.notEqual(archive[1].id,firstId);
+
+// A calculator checkout in another mode retains the earlier matches and exact average.
+await page.locator('#another-mode').click();await page.locator('[data-mode=x01]').click();await page.locator('#start').selectOption('301');await page.locator('.start-button').click();
+await enterScore(page,180);await enterScore(page,0);
+await page.locator('#calculator').click();await page.locator('#total-tab').click();
+for(const digit of ['1','2','1'])await page.locator(`[data-digit="${digit}"]`).click();
+await page.locator('#finish-choice').selectOption('double');await page.locator('#finish-darts').selectOption('3');await page.locator('#calculator-done').click();
+await page.locator('.winner').waitFor();archive=(await saved()).matches;assert.equal(archive.length,3);
+assert.deepEqual(archive[2].players[0].scoringStats,{points:301,darts:6});
+await openHistory();await page.locator('.history-card summary').first().click();
+assert.match(await page.locator('.history-variant').first().innerText(),/301.*Double out/);
+assert.match(await page.locator('.history-results').first().innerText(),/150\.50/);
+const fixture=await saved();
+await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/match-history-mobile.png'});
+
+// Clearing completed results is durable even while their live result remains open.
+await page.locator('#clear-history').click();await page.locator('#confirm-cancel').click();assert.equal((await saved()).matches.length,3);
+await fail(true);await page.locator('#clear-history').click();await page.locator('#confirm-accept').click();
+assert.match(await page.locator('.confirmation-error').innerText(),/could not be saved/);assert.equal((await saved()).matches.length,3);
+await fail(false);await page.locator('#confirm-accept').click();assert.equal(await page.locator('.history-card').count(),0);
+assert.deepEqual((await saved()).game,fixture.game);
+await page.reload();await page.locator('.winner').waitFor();assert.equal((await saved()).matches.length,0);
+await page.locator('#rematch').click();await enterScore(page,180);await enterScore(page,0);
+for(const digit of ['1','2','1'])await page.locator(`[data-score-digit="${digit}"]`).click();
+await page.locator('#score-finish').selectOption('double');await page.locator('#score-done').click();await page.locator('.winner').waitFor();
+assert.equal((await saved()).matches.length,1);
+await page.locator('#end-session').click();assert.equal((await saved()).game,null);assert.equal((await saved()).matches.length,1);
+await page.reload();await page.locator('.game-card').first().waitFor();await openHistory();assert.equal(await page.locator('.history-card').count(),1);await page.locator('#close-history').click();
+
+// History deletion keeps an ongoing match AND its unsubmitted keypad input.
+await start('x01',['Alex','Bo']);for(const digit of ['1','0','0'])await page.locator(`[data-score-digit="${digit}"]`).click();
+const ongoing=(await saved()).game;await openHistory();await page.locator('#clear-history').click();await page.locator('#confirm-accept').click();
+assert.deepEqual((await saved()).game,ongoing);await page.locator('#close-history').click();assert.equal(await page.locator('#score-display').innerText(),'100');
+await page.locator('#score-done').click();assert.equal((await saved()).game.players[0].score,401);
+await page.locator('#leave').click();await page.locator('#confirm-accept').click();
+
+// Round-based shared wins preserve both winners and a zero-point average.
+await start('countup',['Alex','Bo']);
+for(let visit=0;visit<16;visit++){await enterScore(page,0);await finishVisit(page);}
+await page.locator('.winner').waitFor();assert.deepEqual((await saved()).matches[0].winner,[0,1]);
+await openHistory();await page.locator('.history-card summary').click();assert.equal(await page.locator('.history-player-winner').count(),2);
+assert.equal(await page.locator('.history-results tbody td').filter({hasText:'0.00'}).count(),2);
+await page.locator('#close-history').click();
+await page.locator('#about').click();await page.locator('#clear-data').click();await page.locator('#confirm-accept').click();
+assert.equal(await page.evaluate(()=>window.OcheGameStore.load()),'');await page.reload();await openHistory();assert.equal(await page.locator('.history-card').count(),0);
+
+// Browsers and the offline PWA render saved results in every supported language.
+for(const {code} of LANGUAGES){
+ const localized=await browser.newPage({locale:code,viewport:{width:390,height:844}});
+ localized.on('pageerror',error=>errors.push(`${code}: ${error.message}`));
+ await localized.addInitScript(({fixture,code})=>{if(!localStorage.getItem('history-fixture')){localStorage.setItem('dartclub',JSON.stringify({...fixture,game:null,history:[]}));localStorage.setItem('oche-language',code);localStorage.setItem('history-fixture','yes');}},{fixture,code});
+ await localized.goto(base);await localized.locator('#match-history').click();
+ assert.equal(await localized.locator('#history-title').innerText(),translate('Match history',code));
+ await localized.locator('.history-card summary').first().click();
+ assert.ok((await localized.locator('.history-winner').first().innerText()).includes('Ana <3> & Bø'));
+ assert.match(await localized.locator('.history-results').first().innerText(),/150[.,]50/);
+ for(const width of [320,390,1440]){
+  await localized.setViewportSize({width,height:844});
+  assert.ok(await localized.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${code}: header fits ${width}px`);
+  assert.ok(await localized.locator('dialog').evaluate(element=>element.scrollWidth<=element.clientWidth),`${code}: history fits ${width}px`);
+ }
+ await localized.evaluate(()=>navigator.serviceWorker.ready);await localized.reload();await localized.context().setOffline(true);await localized.reload();
+ await localized.locator('#match-history').click();assert.equal(await localized.locator('.history-card').count(),3);
+ assert.equal(await localized.locator('#history-title').innerText(),translate('Match history',code));
+ await localized.context().close();
+}
+// Upgrade the one completed result that older versions still have saved. Its
+// original finish date was never tracked, so the UI must not invent one.
+const legacy=structuredClone(fixture);delete legacy.matches;delete legacy.game.matchId;delete legacy.game.historyRecorded;
+for(const state of legacy.history){delete state.matchId;delete state.historyRecorded;}
+const oldPage=await browser.newPage({locale:'en-US'});
+oldPage.on('pageerror',error=>errors.push(error.message));
+await oldPage.addInitScript(legacy=>{if(!localStorage.getItem('legacy-imported')){localStorage.setItem('dartclub',JSON.stringify(legacy));localStorage.setItem('legacy-imported','yes');}},legacy);
+await oldPage.goto(base);await oldPage.locator('.winner').waitFor();
+assert.equal(await oldPage.evaluate(()=>JSON.parse(localStorage.getItem('dartclub')).matches.length),1);
+await oldPage.locator('#match-history').click();assert.equal(await oldPage.locator('.history-date-unknown').innerText(),'Date unavailable');
+const imported=await oldPage.evaluate(()=>localStorage.getItem('dartclub'));await oldPage.reload();await oldPage.locator('.winner').waitFor();
+assert.equal(await oldPage.evaluate(()=>localStorage.getItem('dartclub')),imported);
+await oldPage.context().close();
+assert.deepEqual(errors,[]);
+console.log('Match history checks passed: atomic completion/retry, dates, escaped names, search, Undo, rematch, cross-mode/calculator results, exact averages, ties, reload, privacy deletion, durable history-only deletion, retained draft input and six-language offline/mobile layouts.');
+await browser.close();
