@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "releaseTag": "v1.0.21-alpha.1",
+  "sourceCommit": "e4ffa1bcbe65daf8b7e3076a1fdd3406c7ff4fcb",
+  "runId": "41154518629",
+  "runUrl": "https://github.com/Pigeonhunt3r/Dart-app/actions/runs/41154518629",
+  "conclusion": "failure",
+  "failures": [
+    {
+      "name": "build",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "name": "Install and exercise the actual APK on Android 15",
+          "conclusion": "failure"
+        }
+      ],
+      "annotations": [
+        {
+          "level": "warning",
+          "title": "",
+          "message": "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3, actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
+        },
+        {
+          "level": "failure",
+          "title": "",
+          "message": "The process '/usr/bin/sh' failed with exit code 1"
+        },
+        {
+          "level": "failure",
+          "title": "Native Android diagnostic",
+          "message": "{\"api\":\"35\",\"stage\":\"native manual language override and restart\",\"error\":\"The manual language must survive process death.\\n\\n'' !== 'es'\\n\",\"lastClick\":{\"selector\":\"#save-language\",\"x\":206.0952491760254,\"y\":576.2559852600098,\"target\":\"<button class=\\\"primary\\\" id=\\\"save-language\\\">Aplicar idioma</button>\"},\"lastGesture\":{\"before\":{\"page\":184.38095092773438,\"table\":0,\"scale\":2.625},\"bull\":{\"left\":102,\"top\":1743,\"right\":564,\"bottom\":1869},\"x\":333,\"y\":1806,\"endY\":1491},\"native\":{\"activities\":[\"    topResumedActivity=ActivityRecord{648fb40 u0 dk.pigeonarmy.ocheclub.preview/dk.pigeonarmy.ocheclub.MainActivity t18}\",\"  ResumedActivity: ActivityRecord{648fb40 u0 dk.pigeonarmy.ocheclub.preview/dk.pigeonarmy.ocheclub.MainActivity t18}\",\"  mFocusedApp=ActivityRecord{648fb40 u0 dk.pigeonarmy.ocheclub.preview/dk.pigeonarmy.ocheclub.MainActivity t18}\"],\"focus\":[\"  mCurrentFocus=Window{dcd0595 u0 dk.pigeonarmy.ocheclub.preview/dk.pigeonarmy.ocheclub.MainActivity}\",\"  mFocusedApp=ActivityRecord{648fb40 u0 dk.pigeonarmy.ocheclub.preview/dk.pigeonarmy.ocheclub.MainActivity t18}\"],\"power\":[\"  mWakefulness=Awake\",\"  mStayOn=true\",\"  mScreenOffTimeoutSetting=2147483647\",\"Display Power: com.android.server.power.PowerManagerService$1@ec3b722\"]},\"web\":{\"url\":\"about:blank\",\"cards\":0,\"darts\":[],\"scroll\":{\"page\":0,\"behavior\":null},\"body\":\"\"}}"
+        },
+        {
+          "level": "warning",
+          "title": "",
+          "message": "setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5."
+        }
+      ]
+    }
+  ]
+}
