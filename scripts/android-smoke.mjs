@@ -134,10 +134,30 @@ function diagnostic(service,...args){
 }
 async function prepareNativeBack(){
  // Renderer readiness does not imply the Android window has focus after locale recreation.
- await until(()=>{
+ let waitedForSystemUi=false;
+ await until(async()=>{
   const activities=diagnostic('activity','activities');
   const windows=diagnostic('window');
   if(windows.includes('Application Not Responding: com.google.android.apps.nexuslauncher')){android('shell','am','force-stop','com.google.android.apps.nexuslauncher');return false;}
+  if(!waitedForSystemUi&&windows.split('\n').some(line=>line.includes('mCurrentFocus')&&line.includes('Application Not Responding: com.android.systemui'))){
+   // A cold isolated emulator's System UI can stall during locale recreation.
+   // Choose its actual Wait button; never dismiss an ANR belonging to our app.
+   const pid=android('shell','pidof',packageName).trim(),saved=await cdp.evaluate('window.OcheGameStore.load()');
+   android('shell','rm','-f','/data/local/tmp/oche-systemui-anr.xml');
+   android('shell','uiautomator','dump','/data/local/tmp/oche-systemui-anr.xml');
+   const xml=android('shell','cat','/data/local/tmp/oche-systemui-anr.xml');
+   const node=xml.match(/<node\b[^>]*resource-id="android:id\/aerr_wait"[^>]*>/)?.[0];
+   const bounds=node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+   assert.ok(bounds,'System UI ANR did not expose its Wait button.');
+   const [left,top,right,bottom]=bounds.slice(1).map(Number);
+   assert.ok(right>left&&bottom>top,'System UI Wait button must be visible.');
+   android('shell','input','tap',String(Math.round((left+right)/2)),String(Math.round((top+bottom)/2)));
+   waitedForSystemUi=true;
+   assert.equal(android('shell','pidof',packageName).trim(),pid,'Waiting for System UI must not restart the app.');
+   assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),saved,'Waiting for System UI must keep the complete saved game.');
+   console.log('Chose Wait for the isolated emulator System UI ANR; app process and saved game are unchanged.');
+   return false;
+  }
   return activities.split('\n').some(line=>/ResumedActivity/.test(line)&&line.includes(packageName))
    &&windows.split('\n').some(line=>line.includes('mCurrentFocus')&&line.includes(packageName));
  },'App did not regain the native window focus before Back.');
