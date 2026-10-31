@@ -162,3 +162,6 @@ The user has a Galaxy S24+ on the latest software Samsung offered them, with no 
 - Direct web sales/payment, public web hosting, IPA distribution and store submission have not been performed.
 
 The cloud machine has no KVM. Its original software-emulator attempt did not complete boot and was stopped. Successful native results above come from GitHub’s accelerated emulators. Runtime processes do not survive environment snapshots.
+
+
+The alpha 3 tagged run (`41159018837`) again passed Android 15 and removed the first AVD/system image, increasing Android 16's available disk from 3506.86 MB to 7083.88 MB. Its system image still required 7372.80 MB even with `disk.dataPartition.size=2048M`; that request cannot shrink this image's initial userdata partition. The ineffective override was removed. After all builds, CI now removes unused NDK/CMake toolchains (this project contains no native C/C++ build), reports disk availability and retains the first-device cleanup. The alpha 4 APK is byte-identical to the earlier 1.0.21 snapshots. Both actual Android test gates remain required.

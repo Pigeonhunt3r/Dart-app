@@ -92,6 +92,13 @@ jobs:
             [[ -f "$apk_path" ]]
           fi
           echo "APK_PATH=$apk_path" >> "$GITHUB_ENV"
+      - name: Free unused native toolchains for emulator user data
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h "$ANDROID_HOME"
+          sudo rm -rf -- "${ANDROID_HOME:?}/ndk" "${ANDROID_HOME:?}/cmake"
+          df -h "$ANDROID_HOME"
       - name: Enable KVM for the isolated Android test emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -104,7 +111,6 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          disk-size: 2048M
           disable-animations: true
           emulator-boot-timeout: 300
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
@@ -120,7 +126,6 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          disk-size: 2048M
           disable-animations: true
           emulator-boot-timeout: 300
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
