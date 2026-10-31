@@ -134,7 +134,7 @@ function diagnostic(service,...args){
 }
 async function prepareNativeBack(){
  // Renderer readiness does not imply the Android window has focus after locale recreation.
- let waitedForSystemUi=false;
+ let waitedForSystemUi=false,systemUiGuard;
  await until(async()=>{
   const activities=diagnostic('activity','activities');
   const windows=diagnostic('window');
@@ -151,16 +151,19 @@ async function prepareNativeBack(){
    assert.ok(bounds,'System UI ANR did not expose its Wait button.');
    const [left,top,right,bottom]=bounds.slice(1).map(Number);
    assert.ok(right>left&&bottom>top,'System UI Wait button must be visible.');
+   systemUiGuard={pid,saved};
    android('shell','input','tap',String(Math.round((left+right)/2)),String(Math.round((top+bottom)/2)));
    waitedForSystemUi=true;
-   assert.equal(android('shell','pidof',packageName).trim(),pid,'Waiting for System UI must not restart the app.');
-   assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),saved,'Waiting for System UI must keep the complete saved game.');
-   console.log('Chose Wait for the isolated emulator System UI ANR; app process and saved game are unchanged.');
    return false;
   }
   return activities.split('\n').some(line=>/ResumedActivity/.test(line)&&line.includes(packageName))
    &&windows.split('\n').some(line=>line.includes('mCurrentFocus')&&line.includes(packageName));
  },'App did not regain the native window focus before Back.');
+ if(systemUiGuard){
+  assert.equal(android('shell','pidof',packageName).trim(),systemUiGuard.pid,'Waiting for System UI must not restart the app.');
+  assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),systemUiGuard.saved,'Waiting for System UI must keep the complete saved game.');
+  console.log('Chose Wait for the isolated emulator System UI ANR; app process and saved game are unchanged.');
+ }
  // Back first dismisses an IME if one is visible; that must not count as an exit request.
  const imeVisible=()=>{const state=diagnostic('input_method');if(!/mInputShown=|isInputViewShown=/.test(state))throw Error('IME diagnostic was incomplete.');return /mInputShown=true|isInputViewShown=true/.test(state);};
  const keyboard=await until(()=>({visible:imeVisible()}),'Android IME state could not be read.');
