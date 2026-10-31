@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "check": "node --check src/app.js && node --check src/i18n.js && node --check src/match-history.js && node --check src/storage.js && node --check src/engine.js && node --check src/guidance.js && node --check server.js && node --check service-worker.js && node --check scripts/export-web.mjs && node --check scripts/package-downloads.mjs && node --check scripts/android-smoke.mjs && node --check scripts/record-release-proof.mjs && node --check scripts/record-ci-failure.mjs",
+    "check": "node --check src/app.js && node --check src/i18n.js && node --check src/match-history.js && node --check src/storage.js && node --check src/engine.js && node --check src/guidance.js && node --check server.js && node --check service-worker.js && node --check scripts/export-web.mjs && node --check scripts/package-downloads.mjs && node --check scripts/android-smoke.mjs && node --check scripts/record-release-proof.mjs && node --check scripts/record-ci-failure.mjs && bash -n scripts/prepare-emulator.sh",
     "build:web": "node scripts/export-web.mjs",
     "android:debug": "bash scripts/android.sh assembleDebug",
     "android:release": "bash scripts/android.sh assembleRelease bundleRelease",

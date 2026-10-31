@@ -10,10 +10,10 @@ const jobs=JSON.parse(gh('api',`repos/${repository}/actions/runs/${runId}/jobs`)
 const failures=jobs.map(job=>{
  const annotations=JSON.parse(gh('api',new URL(job.check_run_url).pathname+'/annotations'));
  let emulatorLog;
- if(annotations.some(annotation=>/Timeout waiting for emulator to boot/.test(annotation.message))){
+ if(job.steps.some(step=>step.conclusion==='failure'&&/emulator|actual APK on Android/i.test(step.name))){
   try{
    const log=gh('api',`repos/${repository}/actions/jobs/${job.id}/logs`,'--allow-escape-sequences').replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'');
-   const start=log.lastIndexOf('##[group]Run reactivecircus/android-emulator-runner@');
+   const start=Math.max(log.lastIndexOf('##[group]Run reactivecircus/android-emulator-runner@'),log.lastIndexOf('##[group]Run bash scripts/prepare-emulator.sh'));
    emulatorLog=log.slice(Math.max(0,start)).slice(0,180000).replace(/(https?:\/\/[^\s?]+)\?[^\s]+/g,'$1?<query omitted>');
   }catch(error){emulatorLog='Startup log could not be read: '+error.message;}
  }
