@@ -9,9 +9,17 @@ const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
 const jobs=JSON.parse(gh('api',`repos/${repository}/actions/runs/${runId}/jobs`)).jobs.filter(job=>job.conclusion==='failure');
 const failures=jobs.map(job=>{
  const annotations=JSON.parse(gh('api',new URL(job.check_run_url).pathname+'/annotations'));
+ let emulatorLog;
+ if(annotations.some(annotation=>/Timeout waiting for emulator to boot/.test(annotation.message))){
+  try{
+   const log=gh('api',`repos/${repository}/actions/jobs/${job.id}/logs`,'--allow-escape-sequences').replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'');
+   const start=log.lastIndexOf('##[group]Run reactivecircus/android-emulator-runner@');
+   emulatorLog=log.slice(Math.max(0,start)).slice(0,180000).replace(/(https?:\/\/[^\s?]+)\?[^\s]+/g,'$1?<query omitted>');
+  }catch(error){emulatorLog='Startup log could not be read: '+error.message;}
+ }
  return {name:job.name,conclusion:job.conclusion,
   steps:job.steps.filter(step=>step.conclusion==='failure').map(({name,conclusion})=>({name,conclusion})),
-  annotations:annotations.map(({annotation_level,title,message})=>({level:annotation_level,title,message}))};
+  annotations:annotations.map(({annotation_level,title,message})=>({level:annotation_level,title,message})),...(emulatorLog?{emulatorLog}:{})};
 });
 const proof={version:1,releaseTag:TAG,sourceCommit,runId,runUrl:`https://github.com/${repository}/actions/runs/${runId}`,conclusion:'failure',failures};
 execFileSync('gh',['auth','setup-git'],{stdio:'inherit'});
