@@ -1,0 +1,5 @@
+{
+  "runId": "41155872843",
+  "sourceCommit": "75b8b38f80bcdc7eef541cc4408db56275f831a3",
+  "error": "Command '['gh', 'api', 'repos/Pigeonhunt3r/Dart-app/actions/jobs/124402423433/logs']' returned non-zero exit status 1. the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway\n"
+}
