@@ -439,5 +439,7 @@ export const DANISH=Object.freeze({
   "This removes the saved game, player names, undo history and match history from this device.": "Dette fjerner det gemte spil, spillernavne, fortrydelseshistorik og kamphistorik fra denne enhed.",
   "{count} completed match": "{count} afsluttet kamp",
   "{count} life": "{count} liv",
-  "Date unavailable": "Dato ukendt"
+  "Date unavailable": "Dato ukendt",
+  "Add another score": "Tilføj en score mere",
+  "Enter a score, tap +, then enter the next. Done records the total for your turn.": "Indtast en score, tryk +, og indtast den næste. Færdig registrerer turens samlede score."
 });

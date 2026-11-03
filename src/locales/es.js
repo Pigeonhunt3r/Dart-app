@@ -434,5 +434,7 @@ export default Object.freeze({
   "This removes the saved game, player names, undo history and match history from this device.": "Esto elimina la partida guardada, los nombres, el historial de deshacer y el historial de partidas de este dispositivo.",
   "{count} completed match": "{count} partida completada",
   "{count} life": "{count} vida",
-  "Date unavailable": "Fecha desconocida"
+  "Date unavailable": "Fecha desconocida",
+  "Add another score": "Sumar otra puntuación",
+  "Enter a score, tap +, then enter the next. Done records the total for your turn.": "Introduce una puntuación, pulsa + e introduce la siguiente. Listo registra el total de tu turno."
 });

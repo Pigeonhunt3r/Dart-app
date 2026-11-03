@@ -434,5 +434,7 @@ export default Object.freeze({
   "This removes the saved game, player names, undo history and match history from this device.": "Cela supprime de cet appareil la partie enregistrée, les noms des joueurs, l’historique d’annulation et l’historique des parties.",
   "{count} completed match": "{count} partie terminée",
   "{count} life": "{count} vie",
-  "Date unavailable": "Date inconnue"
+  "Date unavailable": "Date inconnue",
+  "Add another score": "Ajouter un autre score",
+  "Enter a score, tap +, then enter the next. Done records the total for your turn.": "Saisissez un score, touchez +, puis saisissez le suivant. « Valider » enregistre le total de votre tour."
 });

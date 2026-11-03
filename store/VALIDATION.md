@@ -2,6 +2,14 @@
 
 This records development checks, not commercial store readiness.
 
+## Preview 1.0.23 numeric addition
+
+The numeric calculator supports separate values with + and shows their expression and running sum above the keys. Clear resets all terms; backspace edits the current term and can reopen the previous one. Done records the displayed total through the existing scoring rules. The calculator keeps focus across updates so keyboard digits, + and backspace continue to work.
+
+Local checks passed: 95 unit tests, all nine browser suites, syntax, web export, Android debug/unsigned release APK/AAB builds and lint (0 errors, 2 existing warnings). New browser checks cover 20 + 19 = 39, + 5 = 44, backtracking, Clear, keyboard addition, retained values across calculator tabs, one-save Done, failed-save retry, Undo and a 60 + 57 + 24 double-out checkout. A 390px screenshot was visually checked and retained as `store/screenshots/1.0.23-addition.png`; the sum stays visible and the keypad fits at 320px.
+
+The versionCode 25 native smoke checks addition, the equation, draft-only state before Done, the recorded 39-point visit and Undo in the real WebView. The immutable `v1.0.23-alpha.1` APK must pass Android 15/16 installation and the complete native smoke before release publication. Published-asset proof is recorded in `refs/notes/oche-preview-releases`.
+
 ## Preview 1.0.22 live calculator totals
 
 The X01 exact-hit editor shows its confirmed dart sum and equation directly above the hit buttons. The calculator board total now sits immediately above the board, and the numeric total immediately above the keypad. Sticky positioning keeps those totals visible while scrolling the controls; existing draft/Done, Undo and scoring behavior is unchanged.

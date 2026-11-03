@@ -246,3 +246,9 @@ dialog{width:calc(100% - 32px);max-width:570px;max-height:calc(100dvh - 36px);pa
 .calculator-body>.calculator-sum,.calculator-number-total{position:sticky;top:0;z-index:2;background:var(--field);box-shadow:0 5px 14px #10182744}
 .calculator-number-total{padding:10px 12px 1px;border:1px solid var(--accent-border);border-radius:12px;margin:12px 0}
 .calculator-number-total label{font-size:13px;color:var(--muted)}.calculator-number-total .total-display{margin:6px 0 10px;padding:0;border:0;box-shadow:none}
+.calculator-number-equation{display:block;margin-top:8px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.calculator-number-equation:empty{display:none}
+.total-keypad{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(44px,.8fr)}
+.total-keypad [data-digit="C"]{grid-column:4;grid-row:1}.total-keypad [data-digit="⌫"]{grid-column:4;grid-row:2}
+.total-keypad [data-digit="0"]{grid-column:1 / span 3;grid-row:4}
+.total-keypad [data-digit="+"]{grid-column:4;grid-row:3 / span 2;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);font-size:36px}

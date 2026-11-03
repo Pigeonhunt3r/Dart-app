@@ -301,6 +301,17 @@ try{
    assert.equal(await cdp.evaluate("document.querySelector('#total-display').textContent.trim()"),total);
    assert.equal(await cdp.evaluate("document.querySelector('#calculator-running-total').textContent.trim()"),total);
   }
+  if(versionCode>=25){
+   stage='adding calculator scores';
+   const before=await cdp.evaluate('window.OcheGameStore.load()');
+   for(const digit of [2,0,'+',1,9])await click(`[data-digit="${digit}"]`);
+   assert.equal(await cdp.evaluate("document.querySelector('#total-display').textContent.trim()"),'39');
+   assert.equal(await cdp.evaluate("document.querySelector('.calculator-number-equation').textContent.trim()"),'20 + 19 =');
+   assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),before,'Addition must remain a draft until Done.');
+   await click('#calculator-done');await recordedScore(462);
+   await click('#undo');await activeScore(501);await averageStats(0,0,0);
+   await click('#calculator');
+  }
   await click('#close-calculator');await activeScore(501);
  }
  if(tapInput){
