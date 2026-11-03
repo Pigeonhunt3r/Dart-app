@@ -118,6 +118,14 @@ await page.locator('#about').click();await page.locator('#clear-data').click();a
 assert.equal(await page.evaluate(()=>localStorage.getItem('dartclub')),null);
 // Dartboard calculator is a draft until Done; numeric totals consume a full visit.
 await page.locator('[data-mode=x01]').click();await startGame();
+await page.locator('#hits-tab').click();
+assert.equal(await page.locator('#hit-total').innerText(),'0');
+await throwHit(page,20,3);assert.equal(await page.locator('#hit-total').innerText(),'60');
+await throwHit(page,20,2);assert.equal(await page.locator('#hit-total').innerText(),'100');
+assert.equal(await page.locator('.visit-total small').innerText(),'60 + 40 =');
+assert.ok(await page.locator('.visit-total').evaluate(element=>element.nextElementSibling.classList.contains('hit-pad')),'The live total must sit directly above the dart buttons.');
+await page.locator('#undo').click();assert.equal(await page.locator('#hit-total').innerText(),'60');
+await page.locator('#undo').click();assert.equal(await page.locator('#hit-total').innerText(),'0');
 await page.locator('#calculator').click();
 const calculatorTotal=async total=>{
  assert.equal(await page.locator('#calculator-total').innerText(),String(total));
@@ -135,6 +143,7 @@ assert.equal(await page.locator('.calculator-equation').innerText(),'60 + 40 + 0
 await page.locator('#calculator-undo').click();await page.locator('#calculator-bull').click();await calculatorTotal(125);
 assert.equal(await page.evaluate(()=>localStorage.getItem('dartclub')),calculatorSave,'Running totals must stay a draft until Done.');
 assert.ok(await page.evaluate(()=>document.querySelector('.calculator-sum').getBoundingClientRect().bottom<=document.querySelector('.scoring-board').getBoundingClientRect().top));
+assert.ok(await page.locator('.calculator-sum').evaluate(element=>element.nextElementSibling.classList.contains('board-container')),'The board total must sit directly above the board.');
 await page.setViewportSize({width:320,height:640});
 await page.locator('dialog').evaluate(dialog=>{dialog.scrollTop=dialog.scrollHeight;});
 assert.ok(await page.locator('#calculator-running-total').evaluate(total=>{const r=total.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'Running total stays visible with Done on a small phone.');
@@ -145,6 +154,7 @@ await page.screenshot({path:'artifacts/calculator.png',fullPage:true});
 await page.locator('#calculator-done').click();assert.equal(await page.locator('.player-row > strong').first().innerText(),'376');assert.match(await page.locator('.active-player').innerText(),/Spiller 2/);
 await page.locator('#undo').click();assert.match(await page.locator('.active-player').innerText(),/501/);
 await page.locator('#calculator').click();await page.locator('#total-tab').click();
+assert.ok(await page.locator('.calculator-number-total').evaluate(element=>element.nextElementSibling.classList.contains('total-keypad')),'The entered total must sit directly above the number pad.');
 const numericTotal=async total=>{
  assert.equal(await page.locator('#total-display').innerText(),String(total));
  assert.equal(await page.locator('#calculator-running-total').innerText(),String(total));

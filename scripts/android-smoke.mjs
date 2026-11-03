@@ -287,6 +287,7 @@ try{
   assert.equal(await cdp.evaluate("document.querySelector('#calculator-total').textContent.trim()"),'60');
   assert.equal(await cdp.evaluate("document.querySelector('#calculator-running-total').textContent.trim()"),'60');
  }
+ if(versionCode>=24)assert.equal(await cdp.evaluate("document.querySelector('.calculator-sum').nextElementSibling.classList.contains('board-container')"),true,'The live total must be immediately above the dartboard.');
  await click('#calculator-done');await recordedScore(441);
  if(autoVisit)assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).history.length'),1,'Calculator Done must save the partial visit and advance in one undo action.');
  await click('#undo');await activeScore(501);await averageStats(0,0,0);
@@ -294,6 +295,7 @@ try{
  if(versionCode>=13){
   stage='live numeric calculator total';
   await click('#calculator');await click('#total-tab');
+  if(versionCode>=24)assert.equal(await cdp.evaluate("document.querySelector('.calculator-number-total').nextElementSibling.classList.contains('total-keypad')"),true,'The entered total must be immediately above the number pad.');
   for(const [digit,total] of [[1,'1'],[0,'10'],[0,'100'],['⌫','10'],['C','0']]){
    await click(`[data-digit="${digit}"]`);
    assert.equal(await cdp.evaluate("document.querySelector('#total-display').textContent.trim()"),total);
@@ -306,6 +308,10 @@ try{
   assert.equal(await cdp.evaluate("document.querySelectorAll('#calculator svg').length"),1,'The calculator launcher must show a dartboard icon.');
   assert.equal(await cdp.evaluate("document.querySelectorAll('[data-mult]').length"),0,'Legacy multiplier controls must be removed.');
   await click('#hits-tab');
+  if(versionCode>=24){
+   assert.equal(await cdp.evaluate("document.querySelector('#hit-total').textContent.trim()"),'0');
+   assert.equal(await cdp.evaluate("document.querySelector('.visit-total').nextElementSibling.classList.contains('hit-pad')"),true,'The turn total must be immediately above the hit buttons.');
+  }
   const saved=await cdp.evaluate('window.OcheGameStore.load()');
   for(const label of ['20','D20','T20']){
    await click('[data-hit="20"]');await activeScore(501);
@@ -313,8 +319,10 @@ try{
    assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),saved,'Pending taps must not change the saved match.');
   }
   await click('#add-dart');await activeScore(441);await averageStats(0,60,1);
+  if(versionCode>=24)assert.equal(await cdp.evaluate("document.querySelector('#hit-total').textContent.trim()"),'60');
   assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.darts.length'),1,'Triple entry must record one dart.');
   await click('#undo');await activeScore(501);await averageStats(0,0,0);
+  if(versionCode>=24)assert.equal(await cdp.evaluate("document.querySelector('#hit-total').textContent.trim()"),'0');
   await click('#score-tab');
   assert.equal(await cdp.evaluate("document.querySelectorAll('[data-score-digit]').length"),12,'The regular number pad must be visible in the match.');
  }

@@ -2,6 +2,14 @@
 
 This records development checks, not commercial store readiness.
 
+## Preview 1.0.22 live calculator totals
+
+The X01 exact-hit editor shows its confirmed dart sum and equation directly above the hit buttons. The calculator board total now sits immediately above the board, and the numeric total immediately above the keypad. Sticky positioning keeps those totals visible while scrolling the controls; existing draft/Done, Undo and scoring behavior is unchanged.
+
+Local checks passed: 95 unit tests, all nine browser suites, syntax, web export, Android debug/unsigned release APK/AAB builds and lint (0 errors, 2 existing warnings). Browser checks verify 60 + 40 = 100, Undo to 60 and 0, totals directly above their controls, calculator drafts, misses, numeric edits and Done. Additional 320px and 412px phone checks verify both calculator totals remain visible after scrolling. The 390px screenshot was visually checked and retained as `store/screenshots/1.0.22-live-total.png`.
+
+VersionCode 24 native smoke assertions verify the same control placement and live total/Undo in the packaged WebView. Android 15 and 16 checks on the immutable `v1.0.22-alpha.1` APK remain publication gates; release proof is recorded through `refs/notes/oche-preview-releases` after the published bytes match the tested artifacts.
+
 ## Preview 1.0.21 match history
 
 Adds a searchable, expandable offline history of the latest 200 completed matches across all modes. Entries retain names/order, winner indices (including ties), final scores/progress/lives, rule options, round and actual X01/Count Up scoring statistics. Dates use the device's locale/time zone. The one completed result still available in an older save is imported once with an unknown-date label; earlier discarded games cannot be recovered.
