@@ -73,7 +73,7 @@ await page.locator('#end-session').click();assert.equal((await saved()).game,nul
 await page.reload();await page.locator('.game-card').first().waitFor();await openHistory();assert.equal(await page.locator('.history-card').count(),1);await page.locator('#close-history').click();
 
 // History deletion keeps an ongoing match AND its unsubmitted keypad input.
-await start('x01',['Alex','Bo']);for(const digit of ['1','0','0'])await page.locator(`[data-score-digit="${digit}"]`).click();
+await start('x01',['Alex','Bo']);for(const digit of ['6','0','+','4','0'])await page.locator(`[data-score-digit="${digit}"]`).click();
 const ongoing=(await saved()).game;await openHistory();await page.locator('#clear-history').click();await page.locator('#confirm-accept').click();
 assert.deepEqual((await saved()).game,ongoing);await page.locator('#close-history').click();assert.equal(await page.locator('#score-display').innerText(),'100');
 await page.locator('#score-done').click();assert.equal((await saved()).game.players[0].score,401);

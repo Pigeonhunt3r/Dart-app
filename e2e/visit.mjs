@@ -61,7 +61,36 @@ for(const modal of [false,true]){
  assert.deepEqual((await saved()).game.players[0].scoringStats,{points:0,darts:3});
  await page.locator('#undo').click();assert.deepEqual(await saved(),before);
 }
-// A partial dartboard visit is one atomic action including the player handoff.
+// The main 501 pad uses the same addition controls as the photo's pop-up pad.
+{
+ const before=await saved();await page.locator('#score-tab').click();
+ for(const value of [2,0,'+',1,9,'+',5])await page.locator(`[data-score-digit="${value}"]`).click();
+ assert.equal(await page.locator('#score-display').innerText(),'44');
+ assert.equal(await page.locator('.score-equation').innerText(),'20 + 19 + 5 =');
+ await page.locator('[data-score-digit="⌫"]').click();
+ await page.locator('[data-score-digit="⌫"]').click();
+ await page.locator('[data-score-digit="⌫"]').click();
+ assert.equal(await page.locator('#score-display').innerText(),'21');
+ await page.locator('[data-score-digit="C"]').click();assert.equal(await page.locator('#score-display').innerText(),'0');
+ await page.keyboard.type('20+19');assert.equal(await page.locator('#score-display').innerText(),'39');
+ await page.locator('#match-rules').click();await page.locator('#close-rules').click();
+ assert.equal(await page.locator('#score-display').innerText(),'39');
+ const keypadStyle=selector=>page.locator(selector).evaluateAll(buttons=>buttons.map(button=>{const s=getComputedStyle(button);return {key:button.dataset.calcKey,font:s.fontSize,height:s.minHeight,radius:s.borderRadius,column:s.gridColumn,row:s.gridRow,padding:s.padding,color:s.color,background:s.backgroundColor};}));
+ const mainStyle=await keypadStyle('.score-entry [data-calc-key]');
+ await page.locator('#calculator').click();await page.locator('#total-tab').click();
+ const keys=await page.locator('dialog [data-calc-key]').evaluateAll(buttons=>buttons.map(button=>button.dataset.calcKey));
+ assert.deepEqual(await page.locator('.score-entry [data-calc-key]').evaluateAll(buttons=>buttons.map(button=>button.dataset.calcKey)),keys);
+ assert.deepEqual(await keypadStyle('dialog [data-calc-key]'),mainStyle,'The main pad must match the photographed calculator layout and styling.');
+ await page.locator('#close-calculator').click();assert.equal(await page.locator('#score-display').innerText(),'39');
+ assert.deepEqual(await saved(),before);
+ await fail(true);await page.locator('#score-done').click();
+ assert.deepEqual(await saved(),before);assert.equal(await page.locator('#score-display').innerText(),'39');
+ await fail(false);await page.locator('#score-done').click();
+ const after=await saved();assert.equal(after.game.players[0].score,462);assert.equal(after.game.active,1);
+ assert.equal(after.history.length,before.history.length+1);assert.deepEqual(after.game.players[0].scoringStats,{points:39,darts:3});
+ assert.equal(await page.locator('#score-display').innerText(),'0');
+ await page.locator('#undo').click();assert.deepEqual(await saved(),before);
+}
 // Numeric addition stays a draft across a failed save; retry records the sum once.
 {
  const before=await saved();
@@ -76,6 +105,7 @@ for(const modal of [false,true]){
  assert.equal(after.history.length,before.history.length+1);assert.deepEqual(after.game.players[0].scoringStats,{points:39,darts:3});
  await page.locator('#undo').click();assert.deepEqual(await saved(),before);
 }
+// A partial dartboard visit is one atomic action including the player handoff.
 await page.locator('#calculator').click();await page.locator('[data-board-n="20"][data-board-m="3"]').click();
 await fail(true);await page.locator('#calculator-done').click();
 assert.equal(await page.locator('dialog[open]').count(),1);assert.match(await page.locator('.calculator-error').innerText(),/could not be saved/);
@@ -100,6 +130,12 @@ assert.equal(await page.locator('#next').count(),0);
 await page.locator('#undo').click();await page.locator('#undo').click();
 for(const total of [180,180]){await enterScore(page,total);await throwHit(page,0);await page.locator('#finish-turn').click();}
 assert.equal((await saved()).game.players[0].score,141);assert.equal(await page.locator('.checkout-option').count(),3);
+await page.locator('#score-tab').click();
+for(const digit of [6,0,'+',5,7,'+',2,4])await page.locator(`[data-score-digit="${digit}"]`).click();
+assert.equal(await page.locator('#score-display').innerText(),'141');
+await page.locator('#score-finish').selectOption('double');await page.locator('#score-done').click();
+await page.locator('.winner').waitFor();assert.deepEqual((await saved()).game.winner,[0]);
+await page.locator('#undo').click();assert.equal((await saved()).game.players[0].score,141);
 await page.locator('#calculator').click();await page.locator('#total-tab').click();
 for(const digit of [6,0,'+',5,7,'+',2,4])await page.locator(`[data-digit="${digit}"]`).click();
 assert.equal(await page.locator('#total-display').innerText(),'141');

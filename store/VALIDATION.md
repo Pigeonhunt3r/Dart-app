@@ -2,6 +2,16 @@
 
 This records development checks, not commercial store readiness.
 
+## Preview 1.0.24 matching main and pop-up number pads
+
+The main X01/Count Up Number pad now uses the photographed calculator's layout, display and addition behavior. Both surfaces share the same arithmetic, key markup and styles: 1–9, Clear/backspace at the right, wide 0, tall + and the running expression/sum above the keys. Main-pad Done records that sum through the existing scoring and final-dart checks. Keyboard typing preserves the existing Enter-to-submit shortcut and normal focused help-button behavior.
+
+Local checks passed: 95 unit tests, all nine browser suites, syntax, web export, Android debug/unsigned release APK/AAB builds and lint (0 errors, 2 existing warnings). New main-pad checks exercise 20 + 19 + 5 = 44, backtracking/Clear, keyboard addition, a retained draft across rules/calculator dialogs, failed-save retry, a single saved turn, reset for the next player, Undo and an added-value 141 double-out finish. The history suite now clears history while retaining a pending 60 + 40 calculation and then confirms its full 100 points. An outdated 12-key assertion was updated for the added + key. The average suite caught an Enter/focus regression, which was corrected and rechecked with the visit/history suites.
+
+Computed button styling and grid placement match between the main and pop-up pads at 320/390/412/1440px. The sum remains visible during entry and layouts do not overflow. The main and pop-up screenshots were visually checked and retained as `store/screenshots/1.0.24-main-pad.png` and `store/screenshots/1.0.24-popup-pad.png`.
+
+VersionCode 26 native smoke verifies the main pad's live 44-point sum, equation, unchanged native save before Done, recorded 457 remaining and Undo to 501. It captures the actual packaged main calculator as an Android screenshot. Android 15/16 checks on the immutable `v1.0.24-alpha.1` APK remain release gates; published-asset proof is recorded through `refs/notes/oche-preview-releases`.
+
 ## Preview 1.0.23 numeric addition
 
 The numeric calculator supports separate values with + and shows their expression and running sum above the keys. Clear resets all terms; backspace edits the current term and can reopen the previous one. Done records the displayed total through the existing scoring rules. The calculator keeps focus across updates so keyboard digits, + and backspace continue to work.

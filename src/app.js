@@ -9,8 +9,8 @@ const gameStorage=createGameStorage({nativeStore:window.OcheGameStore,webStore:{
 const MAX_UNDO=200;
 let screen='home';
 let game=null,history=[],matches=[],selected='x01',filter=t("All"),storageWarning='',showRules=false,continuingPlayers=null;
-let inputMethod='total',entry={digits:'',finish:'',dartsUsed:3,error:'',pending:null};
-function resetEntry(){entry={digits:'',finish:'',dartsUsed:3,error:'',pending:null};}
+let inputMethod='total',entry={digits:'',addends:[],finish:'',dartsUsed:3,error:'',pending:null};
+function resetEntry(){entry={digits:'',addends:[],finish:'',dartsUsed:3,error:'',pending:null};}
 function restoreGame(state){if(state?.options){if(state.mode==='around'&&!state.options.aroundVariant)state.options.aroundVariant='classic';if(['cricket','cutthroat'].includes(state.mode)&&!state.options.cricketVariant)state.options.cricketVariant='classic';}return state;}
 try{const saved=JSON.parse(gameStorage.read()||'null');if(saved?.version===1){matches=readMatchHistory(saved.matches);if(MODES.some(m=>m.id===saved.game?.mode)&&Array.isArray(saved.game.players)&&saved.game.players.length&&Array.isArray(saved.history)){game=restoreGame(saved.game);history=saved.history.slice(-MAX_UNDO).map(restoreGame);}}}catch{storageWarning=t("Your saved game could not be loaded.");}
 function newMatch(mode,names,options){return {...createGame(mode,names,options),matchId:matchId(),historyRecorded:false};}
@@ -113,9 +113,26 @@ function guideView(){
  const next=guidance(game),action=next.action===t('Done')&&inputMethod==='hits'&&!game.darts.length?t('Add dart'):next.action;
  return `<section class="turn-guide" id="turn-guide" aria-label="${t('What to do next')}" aria-live="polite"><div><p class="guide-title">${esc(next.title)}</p><strong class="guide-target">${esc(next.target)}</strong></div><p class="guide-copy">${esc(next.detail)}</p><small>${t('Next action:')} <b>${esc(action)}</b></small></section>`;
 }
+function calculation(state){
+ const values=[...state.addends,...(state.digits!==''?[Number(state.digits)]:[])];
+ return {values,total:values.reduce((sum,value)=>sum+value,0),expression:values.join(' + ')+(state.addends.length&&state.digits===''?' + …':values.length?' =':'')};
+}
+function calculationDigit(state,value){
+ if(value==='C'){state.digits='';state.addends=[];}
+ else if(value==='⌫'){if(state.digits!=='')state.digits=state.digits.slice(0,-1);else if(state.addends.length)state.digits=String(state.addends.pop());}
+ else if(value==='+'){if(state.digits!==''){state.addends.push(Number(state.digits));state.digits='';}}
+ else if(state.digits.length<3)state.digits=(state.digits==='0'?'':state.digits)+value;
+}
+function calculationDisplay(id,state){
+ const {total,expression}=calculation(state),inline=id==='score-display';
+ return `<div class="calculation-total ${inline?'score-calculation':'calculator-number-total'}"><label for="${id}">${t('TURN TOTAL · 0–180')}</label><small class="calculation-equation ${inline?'score-equation':'calculator-number-equation'}">${expression}</small><output id="${id}" class="total-display" aria-live="polite" aria-atomic="true">${total}</output></div>`;
+}
+function calculationPad(attribute,disabled=false){
+ return `<div class="addition-keypad ${attribute==='data-score-digit'?'number-pad':'total-keypad'}">${[1,2,3,4,5,6,7,8,9,'C',0,'⌫','+'].map(n=>`<button type="button" ${attribute}="${n}" data-calc-key="${n}" class="${typeof n==='string'?'key-function':''}" aria-label="${n==='C'?t('Clear'):n==='⌫'?t('Delete last digit'):n==='+'?t('Add another score'):n}" ${disabled?'disabled':''}>${n}</button>`).join('')}</div>`;
+}
 function totalEntryView(disabled){
- const finishing=game.mode==='x01'&&entry.digits!==''&&Number(entry.digits)===game.players[game.active].score;
- return `<div class="score-entry"><div class="score-display"><span>${t('TURN TOTAL · 0–180')}</span><output id="score-display" aria-live="polite">${entry.digits||'0'}</output><small>${t('Enter points scored this turn')}</small></div><div class="number-pad">${[1,2,3,4,5,6,7,8,9,'C',0,'⌫'].map(n=>`<button data-score-digit="${n}" class="${typeof n==='string'?'key-function':''}" aria-label="${n==='C'?t('Clear'):n==='⌫'?t('Delete last digit'):n}" ${disabled?'disabled':''}>${n}</button>`).join('')}</div>${finishing?finishChoice('score-finish',entry.finish,'score-darts',entry.dartsUsed):''}<p class="entry-error" id="score-error" role="alert">${esc(entry.error)}</p><button class="primary score-submit" id="score-done" ${game.winner!==null?'disabled':''}>${t('Done')} <span>${game.darts.length?'→':(entry.digits||'0')+' '+t('points')}</span></button></div>`;
+ const {total,values}=calculation(entry),finishing=game.mode==='x01'&&values.length&&total===game.players[game.active].score;
+ return `<div class="score-entry">${calculationDisplay('score-display',entry)}${calculationPad('data-score-digit',disabled)}${finishing?finishChoice('score-finish',entry.finish,'score-darts',entry.dartsUsed):''}<p class="input-hint">${t('Enter a score, tap +, then enter the next. Done records the total for your turn.')}</p><p class="entry-error" id="score-error" role="alert">${esc(entry.error)}</p><button class="primary score-submit" id="score-done" ${game.winner!==null?'disabled':''}>${t('Done')} <span>${game.darts.length?'→':total+' '+t('points')}</span></button></div>`;
 }
 function gameView(){
  const previousBoard=$('.cricket-scroll'),boardScroll=previousBoard?.scrollLeft||0;
@@ -137,7 +154,7 @@ function gameView(){
  document.querySelectorAll('[data-score-digit]').forEach(b=>b.onclick=()=>scoreDigit(b.dataset.scoreDigit));
  const scoreFinish=$('#score-finish');if(scoreFinish)scoreFinish.onchange=e=>{entry.finish=e.target.value;};
  const scoreDarts=$('#score-darts');if(scoreDarts)scoreDarts.onchange=e=>{entry.dartsUsed=Number(e.target.value);};
- const scoreDone=$('#score-done');if(scoreDone)scoreDone.onclick=()=>{try{if(game.darts.length){if(game.mode==='x01')saveVisit(game);else $('#next').click();}else saveVisit(recordTotal(game,Number(entry.digits),entry.finish,entry.dartsUsed));}catch(error){entry.error=error.message;render();}};
+ const scoreDone=$('#score-done');if(scoreDone)scoreDone.onclick=()=>{try{if(game.darts.length){if(game.mode==='x01')saveVisit(game);else $('#next').click();}else saveVisit(recordTotal(game,calculation(entry).total,entry.finish,entry.dartsUsed));}catch(error){entry.error=error.message;render();}};
  document.querySelectorAll('[data-hit]').forEach(b=>b.onclick=()=>{const value=b.dataset.hit;if(['double','triple'].includes(value))entry.pending=game.mode==='around'?{n:game.players[game.active].progress<=20?game.players[game.active].progress:1,m:value==='double'?2:3,aroundRing:value}:{n:null,m:value==='double'?2:3,category:value,anyRing:value};else{const n=Number(value);entry.pending={n,m:entry.pending?.n===n&&!entry.pending.category&&!entry.pending.aroundRing?entry.pending.m%(n===25?2:3)+1:1};}entry.error='';render();});
  const addDart=$('#add-dart');if(addDart)addDart.onclick=()=>{if(entry.pending)try{push(entry.pending.aroundRing?throwAroundRing(game,entry.pending.m):throwDart(game,entry.pending.n,entry.pending.m,entry.pending.category));}catch(error){entry.error=error.message;render();}};
  const miss=$('[data-special=miss]');if(miss)miss.onclick=()=>push(throwDart(game,0,1));
@@ -150,12 +167,15 @@ function gameView(){
  if(showRules)rules(game.mode);
 }
 function scoreDigit(value){
- if(value==='C')entry.digits='';else if(value==='⌫')entry.digits=entry.digits.slice(0,-1);else if(entry.digits.length<3)entry.digits=(entry.digits==='0'?'':entry.digits)+value;
+ const focused=document.activeElement?.getAttribute('data-score-digit');
+ calculationDigit(entry,value);
  entry.error='';entry.finish='';entry.dartsUsed=3;render();
+ if(focused!==null)document.querySelector(`[data-score-digit="${focused}"]`)?.focus({preventScroll:true});
 }
 document.addEventListener('keydown',e=>{
- if(screen!=='game'||document.querySelector('dialog[open]')||!$('#score-done')||game.winner!==null||game.darts.length||e.target.closest?.('input, select, textarea, button, a, summary, [contenteditable]:not([contenteditable="false"])'))return;
- if(/^[0-9]$/.test(e.key)){e.preventDefault();scoreDigit(e.key);}else if(e.key==='Backspace'){e.preventDefault();scoreDigit('⌫');}else if(e.key==='Enter'){e.preventDefault();$('#score-done').click();}
+ const keypadKey=e.target.closest?.('[data-score-digit]');
+ if(screen!=='game'||document.querySelector('dialog[open]')||!$('#score-done')||game.winner!==null||game.darts.length||(e.target.closest?.('input, select, textarea, button, a, summary, [contenteditable]:not([contenteditable="false"])')&&!keypadKey))return;
+ if(/^[0-9]$/.test(e.key)||e.key==='+'){e.preventDefault();keypadKey?.blur();scoreDigit(e.key);}else if(e.key==='Backspace'){e.preventDefault();keypadKey?.blur();scoreDigit('⌫');}else if(e.key==='Enter'&&!keypadKey){e.preventDefault();$('#score-done').click();}
 });
 
 function dartboardSvg(){
@@ -168,20 +188,19 @@ function calculator(){
  if(game.winner!==null)return;
  const dialog=document.createElement('dialog');dialog.className='calculator-dialog';app.append(dialog);
  const preferredRow=isExtendedCricket(game)?cricketTargets(game).find(row=>(game.players[game.active].marks[row]||0)<3):'number';
- let draft=structuredClone(game),draftHistory=[],method='board',digits='',addends=[],lastHit='',error='',finalChoice='',dartsUsed=3,credit=['double','triple'].includes(preferredRow)?preferredRow:'number';
+ let draft=structuredClone(game),draftHistory=[],method='board',numeric={digits:'',addends:[]},lastHit='',error='',finalChoice='',dartsUsed=3,credit=['double','triple'].includes(preferredRow)?preferredRow:'number';
  const allowTotal=['x01','countup'].includes(game.mode)&&game.darts.length===0;
  function draw(){
   const focused=dialog.contains(document.activeElement)?document.activeElement:null;
   const focusSelector=focused?.dataset.digit!==undefined?`[data-digit="${focused.dataset.digit}"]`:focused?.id?`#${focused.id}`:null;
   const finished=draft.winner!==null||draft.darts.length>=3;
   const hitTotals=draft.darts.map(d=>d.totalEntry?d.total:points(d));
-  const enteredValues=[...addends,...(digits!==''?[Number(digits)]:[])];
-  const total=method==='board'?hitTotals.reduce((sum,value)=>sum+value,0):enteredValues.reduce((sum,value)=>sum+value,0);
-  const expression=enteredValues.join(' + ')+(addends.length&&digits===''?' + …':enteredValues.length?' =':'');
+  const entered=calculation(numeric);
+  const total=method==='board'?hitTotals.reduce((sum,value)=>sum+value,0):entered.total;
   const ringOnly=isExtendedCricket(game)&&credit!=='number';
   const totalLabel=method==='board'?(ringOnly||draft.darts.some(d=>d.category&&d.anyRing)?t('Points from numbered hits'):t('Points hit on the board')):t('Turn total');
   const boardInput=ringOnly?`<button class="primary calculator-ring" id="calculator-ring" ${finished?'disabled':''}>${esc(targetLabel(credit))}<span>+ ${t('1 closing mark')}</span></button><p class="input-hint">${t('One closing mark. No number needed and no extra points.')}</p>`:`<div class="board-container ${finished?'board-complete':''}">${dartboardSvg()}</div><p class="board-legend">${t("Outer narrow ring = double · Inner narrow ring = triple")}</p><div class="calculator-bulls"><button class="secondary" id="calculator-bull" ${finished?'disabled':''}>Bull · 25</button><button class="secondary" id="calculator-bullseye" ${finished?'disabled':''}>${t('Bullseye')} · 50</button></div>`;
-  dialog.innerHTML=`<div class="dialog-heading"><div><p class="eyebrow">${esc(game.players[game.active].name)} · ${t("YOUR TURN")}</p><h2>${t("Score calculator")}</h2></div><button class="secondary" id="close-calculator" aria-label="${t("Close calculator")}">✕</button></div><div class="calculator-tabs"><button id="board-tab" class="${method==='board'?'chosen':''}">◎ ${t("Dartboard")}</button><button id="total-tab" class="${method==='total'?'chosen':''}" ${allowTotal?'':'disabled'}>123 ${t("Turn total")}</button></div>${!allowTotal?`<p class="input-hint">${game.darts.length?t("Darts have already been recorded this turn. Use the board for the rest."):t("This game needs the exact fields hit. Use the board so targets and closures count correctly.")}</p>`:''}${isExtendedCricket(game)&&method==='board'?`<label class="calculator-credit">${t('Count this dart toward')}<select id="calculator-credit"><option value="number" ${credit==='number'?'selected':''}>${t('Number or Bull row')}</option><option value="double" ${credit==='double'?'selected':''}>${t('Double row')}</option><option value="triple" ${credit==='triple'?'selected':''}>${t('Triple row')}</option></select></label>`:''}<div class="calculator-body">${method==='board'?`<div class="board-preview">${[0,1,2].map(i=>`<span>${draft.darts[i]?esc(dartLabel(draft.darts[i])):t("Dart ")+(i+1)}</span>`).join('')}</div><div class="calculator-next"><span>${t('Next up')}</span><strong>${esc(guidance(draft).target)}</strong></div><p class="calculator-status" role="status">${esc(gameMessage(draft)||lastHit||(finished?t("Press Done to record your turn."):t("Tap the exact field your dart hit.")))}</p><div class="calculator-sum"><div><span>${totalLabel}</span><small class="calculator-equation">${hitTotals.length?hitTotals.join(' + ')+' =':''}</small></div><output id="calculator-total" aria-live="polite" aria-atomic="true" aria-label="${totalLabel}">${total}</output></div>${boardInput}<div class="calculator-board-actions"><button class="secondary" id="calculator-miss" ${finished?'disabled':''}>${t("Miss")} · 0</button><button class="secondary" id="calculator-undo" ${draftHistory.length?'':'disabled'}>↶ ${t("Last dart")}</button></div>`:`<div class="calculator-number-total"><label for="total-display">${t("TURN TOTAL · 0–180")}</label><small class="calculator-number-equation">${expression}</small><output id="total-display" class="total-display" aria-live="polite" aria-atomic="true">${total}</output></div><div class="total-keypad">${[1,2,3,4,5,6,7,8,9,'C',0,'⌫','+'].map(n=>`<button type="button" data-digit="${n}" aria-label="${n==='C'?t("Clear"):n==='⌫'?t("Delete last digit"):n==='+'?t('Add another score'):n}">${n}</button>`).join('')}</div>${game.mode==='x01'&&enteredValues.length&&total===game.players[game.active].score?finishChoice('finish-choice',finalChoice,'finish-darts',dartsUsed):''}<p class="input-hint">${t("Enter a score, tap +, then enter the next. Done records the total for your turn.")}</p>`}</div><p class="calculator-error" role="alert">${esc(error)}</p><div class="calculator-footer"><div class="calculator-running-total"><span>${totalLabel}</span><output id="calculator-running-total">${total}</output></div>${['x01','elimination'].includes(game.mode)?`<button class="secondary bust-button" id="calculator-bust">${t('Bust')}</button>`:''}<button class="primary" id="calculator-done">${t("Done")}${method==='total'?' · '+total+t(" points"):''} →</button></div>`;
+  dialog.innerHTML=`<div class="dialog-heading"><div><p class="eyebrow">${esc(game.players[game.active].name)} · ${t("YOUR TURN")}</p><h2>${t("Score calculator")}</h2></div><button class="secondary" id="close-calculator" aria-label="${t("Close calculator")}">✕</button></div><div class="calculator-tabs"><button id="board-tab" class="${method==='board'?'chosen':''}">◎ ${t("Dartboard")}</button><button id="total-tab" class="${method==='total'?'chosen':''}" ${allowTotal?'':'disabled'}>123 ${t("Turn total")}</button></div>${!allowTotal?`<p class="input-hint">${game.darts.length?t("Darts have already been recorded this turn. Use the board for the rest."):t("This game needs the exact fields hit. Use the board so targets and closures count correctly.")}</p>`:''}${isExtendedCricket(game)&&method==='board'?`<label class="calculator-credit">${t('Count this dart toward')}<select id="calculator-credit"><option value="number" ${credit==='number'?'selected':''}>${t('Number or Bull row')}</option><option value="double" ${credit==='double'?'selected':''}>${t('Double row')}</option><option value="triple" ${credit==='triple'?'selected':''}>${t('Triple row')}</option></select></label>`:''}<div class="calculator-body">${method==='board'?`<div class="board-preview">${[0,1,2].map(i=>`<span>${draft.darts[i]?esc(dartLabel(draft.darts[i])):t("Dart ")+(i+1)}</span>`).join('')}</div><div class="calculator-next"><span>${t('Next up')}</span><strong>${esc(guidance(draft).target)}</strong></div><p class="calculator-status" role="status">${esc(gameMessage(draft)||lastHit||(finished?t("Press Done to record your turn."):t("Tap the exact field your dart hit.")))}</p><div class="calculator-sum"><div><span>${totalLabel}</span><small class="calculator-equation">${hitTotals.length?hitTotals.join(' + ')+' =':''}</small></div><output id="calculator-total" aria-live="polite" aria-atomic="true" aria-label="${totalLabel}">${total}</output></div>${boardInput}<div class="calculator-board-actions"><button class="secondary" id="calculator-miss" ${finished?'disabled':''}>${t("Miss")} · 0</button><button class="secondary" id="calculator-undo" ${draftHistory.length?'':'disabled'}>↶ ${t("Last dart")}</button></div>`:`${calculationDisplay('total-display',numeric)}${calculationPad('data-digit')}${game.mode==='x01'&&entered.values.length&&total===game.players[game.active].score?finishChoice('finish-choice',finalChoice,'finish-darts',dartsUsed):''}<p class="input-hint">${t("Enter a score, tap +, then enter the next. Done records the total for your turn.")}</p>`}</div><p class="calculator-error" role="alert">${esc(error)}</p><div class="calculator-footer"><div class="calculator-running-total"><span>${totalLabel}</span><output id="calculator-running-total">${total}</output></div>${['x01','elimination'].includes(game.mode)?`<button class="secondary bust-button" id="calculator-bust">${t('Bust')}</button>`:''}<button class="primary" id="calculator-done">${t("Done")}${method==='total'?' · '+total+t(" points"):''} →</button></div>`;
   dialog.querySelector('#close-calculator').onclick=()=>dialog.close();
   const creditSelect=dialog.querySelector('#calculator-credit');if(creditSelect)creditSelect.onchange=e=>{credit=e.target.value;error='';draw();};
   dialog.querySelector('#board-tab').onclick=()=>{method='board';error='';draw();};
@@ -201,10 +220,7 @@ function calculator(){
  }
  function submit(next){if(saveVisit(next,false)){dialog.close();render();if(game.mode==='x01')window.scrollTo(0,0);}else{error=storageWarning;draw();}}
  function digit(value){
-  if(value==='C'){digits='';addends=[];}
-  else if(value==='⌫'){if(digits!=='')digits=digits.slice(0,-1);else if(addends.length)digits=String(addends.pop());}
-  else if(value==='+'){if(digits!==''){addends.push(Number(digits));digits='';}}
-  else if(digits.length<3)digits=(digits==='0'?'':digits)+value;
+  calculationDigit(numeric,value);
   error='';finalChoice='';dartsUsed=3;draw();
  }
  dialog.addEventListener('keydown',e=>{if(method!=='total'||e.target.tagName==='SELECT')return;if(/^[0-9]$/.test(e.key)||e.key==='+'){e.preventDefault();digit(e.key);}else if(e.key==='Backspace'){e.preventDefault();digit('⌫');}});
@@ -284,7 +300,7 @@ function languageSettings(){
 }
 
 function about(){
- const dialog=document.createElement('dialog');dialog.innerHTML=`<div class="dialog-heading"><h2>Oche Club</h2><button class="secondary" id="close-about" aria-label="${t("Close")}">✕</button></div><p class="eyebrow about-version">VERSION 1.0.23 · ${t("PLAY AT THE SAME BOARD")}</p><h3>${t("Your game stays with you")}</h3><p>${t("No ads, accounts, subscriptions or in-app purchases. Games and names stay on this device. The app sends us no information and uses no analytics or advertising tools.")}</p><h3>${t("Privacy and your data")}</h3><p>${t("Player names, your current game, undo history and completed matches are stored on this device. Do not use sensitive information as player names. Data is not synced to other devices. Delete it below or clear the app’s storage in Android settings. Uninstalling also removes the app’s local data.")}</p><p id="privacy-error" role="alert"></p><button class="secondary" id="clear-data">${t("Delete all saved data")}</button><p class="muted">${t("Local rules vary. See the rulebook for the variants we use. Barlow Condensed and DM Sans are used under the SIL Open Font License.")}</p>`;
+ const dialog=document.createElement('dialog');dialog.innerHTML=`<div class="dialog-heading"><h2>Oche Club</h2><button class="secondary" id="close-about" aria-label="${t("Close")}">✕</button></div><p class="eyebrow about-version">VERSION 1.0.24 · ${t("PLAY AT THE SAME BOARD")}</p><h3>${t("Your game stays with you")}</h3><p>${t("No ads, accounts, subscriptions or in-app purchases. Games and names stay on this device. The app sends us no information and uses no analytics or advertising tools.")}</p><h3>${t("Privacy and your data")}</h3><p>${t("Player names, your current game, undo history and completed matches are stored on this device. Do not use sensitive information as player names. Data is not synced to other devices. Delete it below or clear the app’s storage in Android settings. Uninstalling also removes the app’s local data.")}</p><p id="privacy-error" role="alert"></p><button class="secondary" id="clear-data">${t("Delete all saved data")}</button><p class="muted">${t("Local rules vary. See the rulebook for the variants we use. Barlow Condensed and DM Sans are used under the SIL Open Font License.")}</p>`;
  app.append(dialog);dialog.showModal();dialog.querySelector('#close-about').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.querySelector('#clear-data').onclick=()=>confirmAction({title:t('Delete saved data?'),description:t('This removes the saved game, player names, undo history and match history from this device.'),accept:t('Delete data'),cancel:t('Keep data'),destructive:true,onConfirm:()=>{if(!commitState(null,[],[]))return false;dialog.close();landing();return true;}});
 }
 window.ocheClubBack=()=>{const d=[...document.querySelectorAll('dialog[open]')].at(-1);if(d){d.close();return true;}if(screen==='setup'){landing();return true;}if(screen==='home'&&continuingPlayers){returnToResult();return true;}if(typeof window.OcheApp?.close==='function'){confirmCloseApp();return true;}return false;};

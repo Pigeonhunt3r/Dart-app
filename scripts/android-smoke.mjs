@@ -335,7 +335,19 @@ try{
   await click('#undo');await activeScore(501);await averageStats(0,0,0);
   if(versionCode>=24)assert.equal(await cdp.evaluate("document.querySelector('#hit-total').textContent.trim()"),'0');
   await click('#score-tab');
-  assert.equal(await cdp.evaluate("document.querySelectorAll('[data-score-digit]').length"),12,'The regular number pad must be visible in the match.');
+  assert.equal(await cdp.evaluate("document.querySelectorAll('[data-score-digit]').length"),versionCode>=26?13:12,'The regular number pad must be visible in the match.');
+ }
+ if(versionCode>=26){
+  stage='main 501 calculator';
+  const before=await cdp.evaluate('window.OcheGameStore.load()');
+  for(const digit of [2,0,'+',1,9,'+',5])await click(`[data-score-digit="${digit}"]`);
+  assert.equal(await cdp.evaluate("document.querySelector('#score-display').textContent.trim()"),'44');
+  assert.equal(await cdp.evaluate("document.querySelector('.score-equation').textContent.trim()"),'20 + 19 + 5 =');
+  assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),before,'Main-pad addition must remain a draft until Done.');
+  await cdp.evaluate("document.querySelector('.score-entry').scrollIntoView({block:'center'})");
+  await writeFile(`${reportPrefix}-main-calculator.png`,execFileSync(adb,['-s',serial,'exec-out','screencap','-p'],{timeout:15000,maxBuffer:8*1024*1024}));
+  await click('#score-done');await recordedScore(457);
+  await click('#undo');await activeScore(501);await averageStats(0,0,0);
  }
  stage='numeric score';await totalVisit(100);await recordedScore(401);
  if(await cdp.evaluate("typeof window.OcheGameStore?.load==='function'")){

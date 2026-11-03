@@ -63,7 +63,7 @@ for(let i=0;i<3;i++)await throwHit(page,20,3);
 await finishVisit(page);await page.locator('[data-special=miss]').click();await finishVisit(page);
 await throwHit(page,20,3);await throwHit(page,15,3);await throwHit(page,8,2);
 await page.locator('#rematch').click();assert.equal(await page.locator('.active-player > strong').innerText(),'301');assert.match(await page.locator('.match-info').innerText(),/any field/);
-assert.equal(await page.locator('[data-score-digit]').count(),12);await page.locator('#hits-tab').click();
+assert.equal(await page.locator('[data-score-digit]').count(),13);await page.locator('#hits-tab').click();
 assert.match(await page.locator('#pending-dart').innerText(),/—/);assert.equal(await page.locator('#add-dart').isDisabled(),true);assert.equal(await page.locator('#undo').isDisabled(),true);
 saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('dartclub')));assert.equal(saved.game.options.doubleOut,false);assert.equal(saved.game.options.start,301);assert.deepEqual(saved.game.players.map(player=>player.name),['A','B']);
 await page.locator('#leave').click();await page.locator('#confirm-accept').click();

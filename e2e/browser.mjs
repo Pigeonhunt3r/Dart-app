@@ -27,7 +27,7 @@ await page.locator('[data-mode=x01]').click();await startGame();
 assert.equal(await page.locator('.match-score-strip .player-row').count(),2);
 assert.equal(await page.locator('.player-row').count(),2);
 assert.ok((await page.locator('#turn-guide').innerText()).trim());
-assert.equal(await page.locator('[data-score-digit]').count(),12);
+assert.equal(await page.locator('[data-score-digit]').count(),13);
 assert.equal(await page.locator('[data-mult]').count(),0);
 assert.equal(await page.locator('#calculator svg').count(),1);
 for(const digit of ['1','8','1'])await page.locator(`[data-score-digit="${digit}"]`).click();
