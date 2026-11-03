@@ -122,6 +122,74 @@ await oldPage.locator('#match-history').click();assert.equal(await oldPage.locat
 const imported=await oldPage.evaluate(()=>localStorage.getItem('dartclub'));await oldPage.reload();await oldPage.locator('.winner').waitFor();
 assert.equal(await oldPage.evaluate(()=>localStorage.getItem('dartclub')),imported);
 await oldPage.context().close();
+
+// Cricket results, including zero-point wins, survive reload and session ending.
+for(const cricketVariant of ['classic','extended'])for(const method of ['inline','calculator']){
+ await page.evaluate(()=>{sessionStorage.removeItem('native-game');sessionStorage.removeItem('fail-save');});await page.reload();
+ await page.locator('[data-mode=cricket]').click();await page.locator('#remove-player').click();
+ await page.locator('[name=player]').fill('Alex');await page.locator('#cricket-variant').selectOption(cricketVariant);await page.locator('.start-button').click();
+ const route=[[15,3],[16,3],[17,3],[18,3],[19,3],[20,3],...(cricketVariant==='extended'?[...Array.from({length:3},()=>['double',2]),...Array.from({length:3},()=>['triple',3])]:[]),[25,2],[25,1]];
+ for(let i=0;i<route.length;i++){
+  const [n,m]=route[i];
+  if(method==='calculator'){
+   if(i%3===0)await page.locator('#calculator').click();
+   if(typeof n==='string'){await page.locator('#calculator-credit').selectOption(n);await page.locator('#calculator-ring').click();}
+   else{if(cricketVariant==='extended')await page.locator('#calculator-credit').selectOption('number');await page.locator(n===25?(m===2?'#calculator-bullseye':'#calculator-bull'):`[data-board-n="${n}"][data-board-m="${m}"]`).first().click();}
+   if(i%3===2||i===route.length-1)await page.locator('#calculator-done').click();
+  }else{
+   for(let tap=0;tap<(typeof n==='string'?1:m);tap++)await page.locator(`[data-hit="${n}"]`).click();await page.locator('#add-dart').click();
+  }
+  if(i%3===2&&i<route.length-1)await page.locator('#next').click();
+ }
+ await page.locator('.winner').waitFor();const completed=await saved();assert.equal(completed.matches.length,1);
+ assert.equal(completed.matches[0].mode,'cricket');assert.deepEqual(completed.matches[0].winner,[0]);
+ assert.equal(completed.matches[0].players[0].score,0);assert.equal(completed.matches[0].players[0].marks[25],3);
+ await openHistory();assert.equal(await page.locator('.history-card').count(),1);assert.match(await page.locator('.history-winner').innerText(),/Alex wins/);await page.locator('#close-history').click();
+ await page.reload();await page.locator('.winner').waitFor();assert.deepEqual((await saved()).matches,completed.matches);
+ if(method==='inline'){
+  await page.locator('#rematch').click();assert.notEqual((await saved()).game.matchId,completed.game.matchId);
+  await page.locator('#leave').click();assert.match(await page.locator('#confirm-description').innerText(),/no winner yet/);await page.locator('#confirm-accept').click();
+ }else if(cricketVariant==='classic'){
+  await page.locator('#leave').click();assert.match(await page.locator('#confirm-description').innerText(),/Completed matches stay/);await page.locator('#confirm-accept').click();
+ }else await page.locator('#end-session').click();
+ await openHistory();assert.equal(await page.locator('.history-card').count(),1);await page.locator('#close-history').click();
+}
+
+// Play a legal Cut-throat game in which Casey's penalty makes Alex the winner.
+for(const cricketVariant of ['classic','extended'])for(const method of ['inline','calculator']){
+ await page.evaluate(()=>{sessionStorage.removeItem('native-game');sessionStorage.removeItem('fail-save');});await page.reload();
+ await page.locator('[data-mode=cutthroat]').click();await page.locator('#add-player').click();
+ for(const [i,name] of ['Alex','Bo','Casey'].entries())await page.locator('[name=player]').nth(i).fill(name);
+ await page.locator('#cricket-variant').selectOption(cricketVariant);await page.locator('.start-button').click();
+ const turns=[[[15,3],[16,3],[17,3]],[[20,3],[20,1]],[[15,3]],[[18,3],[19,3],[20,3]],[],[],...(cricketVariant==='extended'?[[['double',2],['double',2],['double',2]],[],[],[['triple',3],['triple',3],['triple',3]],[],[]]:[]),[[25,2],[25,1]],[],[[15,3]]];
+ for(let turn=0;turn<turns.length;turn++){
+  const last=turn===turns.length-1;
+  if(last){const before=await saved();assert.equal(before.game.active,2);assert.equal(before.game.winner,null);assert.deepEqual(before.game.players.map(player=>player.score),[20,0,20]);assert.equal(before.matches.length,0);}
+  if(method==='calculator'&&turns[turn].length)await page.locator('#calculator').click();
+  for(const [n,m] of turns[turn]){
+   if(method==='calculator'){
+    if(cricketVariant==='extended')await page.locator('#calculator-credit').selectOption(typeof n==='string'?n:'number');
+    await page.locator(typeof n==='string'?'#calculator-ring':n===25?(m===2?'#calculator-bullseye':'#calculator-bull'):`[data-board-n="${n}"][data-board-m="${m}"]`).first().click();
+   }else if(typeof n==='string'){await page.locator(`[data-hit="${n}"]`).click();await page.locator('#add-dart').click();}
+   else await throwHit(page,n,m);
+  }
+  if(method==='calculator'&&turns[turn].length){
+   if(last){await fail(true);await page.locator('#calculator-done').click();assert.equal((await saved()).matches.length,0);assert.equal((await saved()).game.winner,null);await fail(false);}
+   await page.locator('#calculator-done').click();
+  }
+  if(!last)await page.locator('#next').click();
+ }
+ await page.locator('.winner').waitFor();const completed=await saved();
+ assert.equal(completed.game.active,2);assert.deepEqual(completed.game.winner,[0]);assert.equal(completed.matches.length,1);
+ assert.deepEqual(completed.matches[0].players.map(player=>player.score),[20,45,20]);assert.deepEqual(completed.matches[0].winner,[0]);
+ await openHistory();assert.match(await page.locator('.history-winner').innerText(),/Alex wins/);await page.locator('.history-card summary').click();assert.equal(await page.locator('.history-results tbody tr').count(),3);await page.locator('#close-history').click();
+ await page.locator('#undo').click();assert.equal((await saved()).matches.length,0);assert.equal((await saved()).game.winner,null);
+ await throwHit(page,15,3);const replayed=await saved();assert.equal(replayed.matches[0].id,completed.matches[0].id);
+ assert.deepEqual(replayed.matches[0].players,completed.matches[0].players);assert.deepEqual(replayed.matches[0].winner,completed.matches[0].winner);
+ assert.ok(Date.parse(replayed.matches[0].completedAt)>=Date.parse(completed.matches[0].completedAt));
+ await page.reload();await page.locator('.winner').waitFor();assert.deepEqual((await saved()).matches,replayed.matches);
+ await page.locator('#end-session').click();await openHistory();assert.equal(await page.locator('.history-card').count(),1);await page.locator('#close-history').click();
+}
 assert.deepEqual(errors,[]);
 console.log('Match history checks passed: atomic completion/retry, dates, escaped names, search, Undo, rematch, cross-mode/calculator results, exact averages, ties, reload, privacy deletion, durable history-only deletion, retained draft input and six-language offline/mobile layouts.');
 await browser.close();

@@ -436,5 +436,6 @@ export default Object.freeze({
   "{count} life": "{count} Leben",
   "Date unavailable": "Datum unbekannt",
   "Add another score": "Weiteren Wert addieren",
-  "Enter a score, tap +, then enter the next. Done records the total for your turn.": "Gib einen Wert ein, tippe auf + und gib den nächsten ein. Fertig trägt die Summe deiner Aufnahme ein."
+  "Enter a score, tap +, then enter the next. Done records the total for your turn.": "Gib einen Wert ein, tippe auf + und gib den nächsten ein. Fertig trägt die Summe deiner Aufnahme ein.",
+  "This match has no winner yet. Finish it to save the result in match history. Ending now discards the unfinished match.": "Diese Partie hat noch keinen Sieger. Spiele sie zu Ende, um das Ergebnis im Spielverlauf zu speichern. Wenn du jetzt beendest, wird die unvollendete Partie verworfen."
 });

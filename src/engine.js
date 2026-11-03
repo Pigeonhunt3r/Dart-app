@@ -55,7 +55,11 @@ export function gameMessage(state){
  return state.message||'';
 }
 function finish(g,indices){g.winner=indices;g.message=gameMessage(g);}
-function evaluateCricket(g){const p=g.players[g.active];if(cricketTargets(g).every(n=>(p.marks[n]||0)>=3)&&g.players.every(q=>g.mode==='cricket'?p.score>=q.score:p.score<=q.score))finish(g,[g.active]);}
+function evaluateCricket(g){
+ const targets=cricketTargets(g);
+ const winners=g.players.map((player,index)=>targets.every(n=>(player.marks[n]||0)>=3)&&g.players.every(other=>g.mode==='cricket'?player.score>=other.score:player.score<=other.score)?index:-1).filter(index=>index>=0);
+ if(winners.length)finish(g,winners);
+}
 export function throwDart(state,n,m=1,category='number'){
  if(state.winner!==null||state.darts.length>=3) return state;
  const ringOnly=n===null&&isExtendedCricket(state)&&((category==='double'&&m===2)||(category==='triple'&&m===3));

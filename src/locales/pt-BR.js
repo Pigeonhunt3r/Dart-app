@@ -436,5 +436,6 @@ export default Object.freeze({
   "{count} life": "{count} vida",
   "Date unavailable": "Data desconhecida",
   "Add another score": "Somar outra pontuação",
-  "Enter a score, tap +, then enter the next. Done records the total for your turn.": "Digite uma pontuação, toque em + e digite a próxima. Concluir registra o total da sua rodada."
+  "Enter a score, tap +, then enter the next. Done records the total for your turn.": "Digite uma pontuação, toque em + e digite a próxima. Concluir registra o total da sua rodada.",
+  "This match has no winner yet. Finish it to save the result in match history. Ending now discards the unfinished match.": "Esta partida ainda não tem vencedor. Termine-a para salvar o resultado no histórico. Encerrar agora descarta a partida inacabada."
 });

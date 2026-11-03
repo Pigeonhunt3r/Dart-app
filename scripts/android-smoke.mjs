@@ -623,7 +623,44 @@ try{
   console.log('Native themed-dialog checks passed: English/Danish exit, Cancel, Android Back dismissal, End game cancellation, confirmed Activity close and saved-game relaunch.');
  }
 
- if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,`\nAndroid API ${api}: exact APK installation, same-key reinstall, real scoring and process-death persistence passed. For versionCode 4+, English/Danish Android app language passed; versions 4–9 also check the former native exit dialog. For versionCode 6+, named-player entry, rematch, cross-mode roster reuse and session ending passed. For versionCode 7+, the visible regular keypad, atomic repeated-tap triple entry and durable in-app language selection also passed. For versionCode 8+, top scores, mode guidance, accelerated Around with Double/Triple/Bull stages and extended Cricket category credit also passed. For versionCode 9+, calculator and numeric Done advance once, one undo restores the pre-calculator turn, the next player persists across process death and language changes, checkout help shows three legal alternatives, and the Around Double/Triple buttons complete their stages. For versionCode 10+, English/Danish themed exit dialogs, Cancel, Back dismissal, End game cancellation and confirmed Close app/relaunch preserve the saved match. For versionCode 11+, dark app/scoring surfaces, per-player X01/Count Up three-dart averages, exact hits, numeric visits, undo, process-death recovery, English/Danish formatting and close/relaunch persistence also passed.\n`);
+ if(versionCode>=27){
+  stage='Cricket history after an opponent penalty';
+  const baseline=await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).matches.length');
+  await click('#leave');await click('#confirm-accept');await click('[data-mode="cutthroat"]');
+  await click('#add-player');await typePlayers(['Alex','Bo','Casey']);await click('.start-button');
+  assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.options.cricketVariant'),'extended');
+  const turns=[[[15,3],[16,3],[17,3]],[[20,3],[20,1]],[[15,3]],[[18,3],[19,3],[20,3]],[],[],[['double',2],['double',2],['double',2]],[],[],[['triple',3],['triple',3],['triple',3]],[],[],[[25,2],[25,1]],[],[[15,3]]];
+  for(let turn=0;turn<turns.length;turn++){
+   const last=turn===turns.length-1;
+   if(last){
+    const before=await cdp.evaluate('JSON.parse(window.OcheGameStore.load())');
+    assert.equal(before.game.active,2);assert.equal(before.game.winner,null);
+    assert.deepEqual(before.game.players.map(player=>player.score),[20,0,20]);assert.equal(before.matches.length,baseline);
+   }
+   for(const [n,m] of turns[turn]){
+    if(typeof n==='string'){await click(`[data-hit="${n}"]`);await click('#add-dart');}
+    else await hitDart(n,m);
+   }
+   if(!last)await click('#next');
+  }
+  await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner'))"),'An opponent penalty must finish Cut-throat Cricket.');
+  const completed=await cdp.evaluate('JSON.parse(window.OcheGameStore.load())');
+  assert.equal(completed.game.active,2);assert.deepEqual(completed.game.winner,[0]);
+  assert.equal(completed.matches.length,baseline+1);assert.equal(completed.matches.at(-1).mode,'cutthroat');
+  assert.deepEqual(completed.matches.at(-1).winner,[0]);assert.deepEqual(completed.matches.at(-1).players.map(player=>player.score),[20,45,20]);
+  await click('#end-session');const ended=await cdp.evaluate('window.OcheGameStore.load()');
+  assert.equal(JSON.parse(ended).game,null);assert.equal(JSON.parse(ended).matches.length,baseline+1);
+  closeWebView();android('shell','am','force-stop',packageName);launch();await connectWebView();
+  assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),ended,'Cricket history must survive ending the session and a process stop.');
+  await click('#match-history');
+  assert.equal(await cdp.evaluate("document.querySelector('.history-card').dataset.matchId"),completed.game.matchId);
+  assert.match(await cdp.evaluate("document.querySelector('.history-winner').textContent"),/Alex wins/);
+  await writeFile(`${reportPrefix}-cricket-history.png`,execFileSync(adb,['-s',serial,'exec-out','screencap','-p'],{timeout:15000,maxBuffer:8*1024*1024}));
+  await click('#close-history');assert.ok(!android('logcat','-d','-b','crash').includes(packageName),'Android recorded a crash during the Cricket history checks.');
+  console.log('Native Cricket history passed: natural three-player opponent-penalty win, correct winner/scores, session ending and process-death persistence.');
+ }
+
+ if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,`\nAndroid API ${api}: exact APK installation, same-key reinstall, real scoring and process-death persistence passed. For versionCode 4+, English/Danish Android app language passed; versions 4–9 also check the former native exit dialog. For versionCode 6+, named-player entry, rematch, cross-mode roster reuse and session ending passed. For versionCode 7+, the visible regular keypad, atomic repeated-tap triple entry and durable in-app language selection also passed. For versionCode 8+, top scores, mode guidance, accelerated Around with Double/Triple/Bull stages and extended Cricket category credit also passed. For versionCode 9+, calculator and numeric Done advance once, one undo restores the pre-calculator turn, the next player persists across process death and language changes, checkout help shows three legal alternatives, and the Around Double/Triple buttons complete their stages. For versionCode 10+, English/Danish themed exit dialogs, Cancel, Back dismissal, End game cancellation and confirmed Close app/relaunch preserve the saved match. For versionCode 11+, dark app/scoring surfaces, per-player X01/Count Up three-dart averages, exact hits, numeric visits, undo, process-death recovery, English/Danish formatting and close/relaunch persistence also passed. For versionCode 27+, a natural three-player Cut-throat game detects an opponent-turn winner and retains the result after session ending and process death.\n`);
  console.log('Native Android smoke passed: install, same-key reinstall, launch, 12-game UI, dartboard Done, undo, numeric score, repeated-tap exact dart entry and process-death persistence.');
 }catch(error){
  let web;

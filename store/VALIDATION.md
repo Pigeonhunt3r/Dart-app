@@ -2,6 +2,16 @@
 
 This records development checks, not commercial store readiness.
 
+## Preview 1.0.25 Cricket winners and match history
+
+Cut-throat Cricket could leave a match unfinished after an opponent's penalty hit made an already closed player the winner. Only the active player's win conditions were evaluated, so the winning result was never archived. The scorer now evaluates every player after each Cricket-family hit and retains every simultaneous qualifying winner. Existing atomic game/result storage, Undo retraction and history-deletion behavior are unchanged.
+
+Two new engine regressions failed before the fix and passed afterward: an opponent-turn winner (both Classic and Extended) and shared winners from one penalty hit. History units cover natural Cricket/Cut-throat finishes with zero scores, serialized closing marks, off-turn winner identity, reload deduplication and Undo. All **99 unit tests**, **nine browser suites**, syntax and web export pass. Android debug/unsigned release APK/AAB builds and lint pass (0 errors, 2 existing warnings).
+
+The history browser suite now plays four natural ordinary Cricket wins across Classic/Extended and inline/calculator entry, then checks reload, rematch, completed End game and End session retention. It also plays four complete three-player Cut-throat games in which Casey's final hit raises Bo from 0 to 45 while Alex has all targets closed at 20: Alex wins during Casey's turn. These verify failed-save retry, exact winners/scores, Undo/re-win with a corrected completion timestamp, reload and ending the session. Tests use the Bull buttons and choose one of the two equivalent single-number SVG areas explicitly.
+
+The existing End game confirmation now states that ending an unfinished match discards its result; it does not fabricate a winner or archive abandoned games. This text is translated in all six catalogues. The versionCode 27 native smoke adds a complete three-player Extended Cut-throat game using actual controls, then checks the correct archived winner/scores after ending the session and a native process stop. It retains an Android history screenshot. Android 15/16 exact-APK checks and published-byte comparisons remain release gates for `v1.0.25-alpha.1`.
+
 ## Preview 1.0.24 matching main and pop-up number pads
 
 The main X01/Count Up Number pad now uses the photographed calculator's layout, display and addition behavior. Both surfaces share the same arithmetic, key markup and styles: 1–9, Clear/backspace at the right, wide 0, tall + and the running expression/sum above the keys. Main-pad Done records that sum through the existing scoring and final-dart checks. Keyboard typing preserves the existing Enter-to-submit shortcut and normal focused help-button behavior.

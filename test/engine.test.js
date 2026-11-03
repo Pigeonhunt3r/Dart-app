@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,throwDart,endTurn,completeVisit,throwAroundRing,dartLabel,checkout,checkoutOptions,recordTotal,bustTurn,scoreAverage,points,MODES,target} from '../src/engine.js';
+import {createGame,throwDart,endTurn,completeVisit,throwAroundRing,dartLabel,checkout,checkoutOptions,recordTotal,bustTurn,scoreAverage,points,MODES,target,cricketTargets} from '../src/engine.js';
 const g=(mode,opts)=>createGame(mode,['Anna','Bo'],opts);
 const dart=(s,n,m=1)=>throwDart(s,n,m);
 const turn=(s,ds)=>endTurn(ds.reduce((s,[n,m])=>dart(s,n,m),s));
@@ -220,6 +220,28 @@ test('legacy Cricket saves still win with the original seven targets',()=>{
  const legacy=g('cricket',{cricketVariant:'classic'});delete legacy.options.cricketVariant;
  legacy.players[0].marks=Object.fromEntries([20,19,18,17,16,15].map(n=>[n,3]));legacy.players[0].marks[25]=2;
  assert.deepEqual(dart(legacy,25).winner,[0]);
+});
+
+test('Cut-throat winner is detected when an opponent raises another player’s penalties',()=>{
+ for(const cricketVariant of ['classic','extended']){
+  const game=createGame('cutthroat',['Alex','Bo','Casey'],{cricketVariant});
+  game.active=2;game.players[0].marks=Object.fromEntries(cricketTargets(game).map(n=>[n,3]));
+  game.players[0].score=20;game.players[1].score=0;game.players[2].score=30;game.players[2].marks[15]=3;
+  const before=structuredClone(game),next=throwDart(game,15,3);
+  assert.deepEqual(next.players.map(player=>player.score),[20,45,30]);
+  assert.deepEqual(next.winner,[0]);assert.match(next.message,/Alex wins/);
+  assert.equal(next.active,2);assert.deepEqual(game,before);
+  assert.equal(throwDart(next,20),next,'A winning penalty must end the game immediately.');
+ }
+});
+
+test('Cut-throat shared wins retain all players who qualify on the same penalty hit',()=>{
+ const game=createGame('cutthroat',['Alex','Bo','Casey','Drew']);game.active=3;
+ for(const index of [0,1]){game.players[index].marks=Object.fromEntries(cricketTargets(game).map(n=>[n,3]));game.players[index].score=30;}
+ game.players[3].score=40;game.players[3].marks[15]=3;
+ const next=throwDart(game,15,3);
+ assert.deepEqual(next.players.map(player=>player.score),[30,30,45,40]);
+ assert.deepEqual(next.winner,[0,1]);assert.match(next.message,/Alex & Bo win/);
 });
 
 

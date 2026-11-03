@@ -441,5 +441,6 @@ export const DANISH=Object.freeze({
   "{count} life": "{count} liv",
   "Date unavailable": "Dato ukendt",
   "Add another score": "Tilføj en score mere",
-  "Enter a score, tap +, then enter the next. Done records the total for your turn.": "Indtast en score, tryk +, og indtast den næste. Færdig registrerer turens samlede score."
+  "Enter a score, tap +, then enter the next. Done records the total for your turn.": "Indtast en score, tryk +, og indtast den næste. Færdig registrerer turens samlede score.",
+  "This match has no winner yet. Finish it to save the result in match history. Ending now discards the unfinished match.": "Denne kamp har endnu ingen vinder. Spil den færdig for at gemme resultatet i kamphistorikken. Afslutter du nu, kasseres den uafsluttede kamp."
 });

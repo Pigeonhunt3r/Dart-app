@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,throwDart,scoreAverage} from '../src/engine.js';
+import {createGame,throwDart,endTurn,scoreAverage,cricketTargets} from '../src/engine.js';
 import {MAX_MATCHES,readMatchHistory,prepareMatchState} from '../src/match-history.js';
 
 const now=()=> '2026-10-31T12:34:56.000Z';
@@ -19,6 +19,36 @@ test('a natural finish records names, winner, rules, final scores and date as an
  final.players[0].name='Changed';final.options.doubleOut=false;final.players[0].marks[20]=3;
  assert.equal(saved.matches[0].players[0].name,'Ana <3>');assert.equal(saved.matches[0].options.doubleOut,true);
  assert.deepEqual(saved.matches[0].players[0].marks,{});assert.equal('turnStart' in saved.matches[0],false);
+});
+
+test('completed Cricket and Cut-throat games preserve target marks and zero scores after reload',()=>{
+ for(const mode of ['cricket','cutthroat'])for(const cricketVariant of ['classic','extended']){
+  let game={...createGame(mode,['Alex','Bo'],{cricketVariant}),matchId:`${mode}-${cricketVariant}`},matches=[];
+  const apply=next=>{({game,matches}=prepareMatchState(matches,game,next,{now}));};
+  const route=cricketTargets(game).flatMap(n=>typeof n==='string'?Array.from({length:3},()=>[null,n==='double'?2:3,n]):n===25?[[25,2],[25,1]]:[[n,3]]);
+  for(const [n,m,category] of route){
+   if(game.darts.length===3){apply(endTurn(game));for(let i=0;i<3;i++)apply(throwDart(game,0));apply(endTurn(game));}
+   apply(throwDart(game,n,m,category));
+  }
+  assert.deepEqual(game.winner,[0]);assert.equal(game.historyRecorded,true);assert.equal(matches.length,1);
+  const [record]=readMatchHistory(JSON.parse(JSON.stringify(matches)));
+  assert.equal(record.mode,mode);assert.equal(record.options.cricketVariant,cricketVariant);
+  assert.deepEqual(record.players.map(player=>player.score),[0,0]);assert.deepEqual(record.winner,[0]);
+  for(const target of cricketTargets(game))assert.equal(record.players[0].marks[target],3);
+  assert.deepEqual(prepareMatchState(matches,game,null).matches,matches);
+ }
+});
+
+test('a Cut-throat win during an opponent’s turn is archived once and Undo retracts it',()=>{
+ const game={...createGame('cutthroat',['Alex','Bo','Casey']),matchId:'opponent-penalty',historyRecorded:false};
+ game.active=2;game.players[0].marks=Object.fromEntries(cricketTargets(game).map(n=>[n,3]));
+ game.players[0].score=20;game.players[1].score=0;game.players[2].score=30;game.players[2].marks[15]=3;
+ const saved=prepareMatchState([],game,throwDart(game,15,3),{now});
+ assert.equal(saved.matches.length,1);assert.deepEqual(saved.matches[0].winner,[0]);
+ assert.deepEqual(saved.matches[0].players.map(player=>player.score),[20,45,30]);
+ const records=readMatchHistory(JSON.parse(JSON.stringify(saved.matches)));
+ assert.equal(prepareMatchState(records,null,saved.game,{now}).matches.length,1);
+ assert.equal(prepareMatchState(records,saved.game,game,{now}).matches.length,0);
 });
 
 test('X01 and Count Up history keeps actual dart counts for averages, including legacy unknown averages',()=>{
