@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "releaseTag": "v1.0.26-alpha.1",
+  "sourceCommit": "6a39102e28b573d735469ed6365c872098266023",
+  "repository": "Pigeonhunt3r/Dart-app",
+  "runId": "43322070839",
+  "runUrl": "https://github.com/Pigeonhunt3r/Dart-app/actions/runs/43322070839",
+  "buildJob": "success",
+  "androidApis": [
+    35,
+    36
+  ],
+  "publishedAssetsByteMatched": true,
+  "android": {
+    "applicationId": "dk.pigeonarmy.ocheclub.preview",
+    "versionCode": 28,
+    "versionName": "1.0.26-preview",
+    "signingCertificateSha256": "04566fe5a2fb1f98c68107b849fe51d035888d81140c48d62c4dd614ded5f6bb"
+  },
+  "assets": [
+    {
+      "name": "BUILD_INFO.json",
+      "bytes": 5033,
+      "sha256": "2cd3bf83394c92d577c68f2a8e3064ea950b515fb2c62c3d6b67fdc94a657837"
+    },
+    {
+      "name": "OcheClub-1.0.26-preview.apk",
+      "bytes": 2496252,
+      "sha256": "35ae8346a9dc7ae1c43ea69e4506572db5a8cb68722e6655ae9b3450e1ecafaa"
+    },
+    {
+      "name": "OcheClub-web.zip",
+      "bytes": 236054,
+      "sha256": "a231e775a72ae54342cbc9641e7a787ad8027048564e6a7b19b5a36c14b1be59"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 259,
+      "sha256": "50cb600b0b82f2be47605a9f5abc55d0cb69e3897f50c6224adb323680f053e4"
+    }
+  ]
+}
