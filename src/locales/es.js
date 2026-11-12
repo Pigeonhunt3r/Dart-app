@@ -437,5 +437,14 @@ export default Object.freeze({
   "Date unavailable": "Fecha desconocida",
   "Add another score": "Sumar otra puntuación",
   "Enter a score, tap +, then enter the next. Done records the total for your turn.": "Introduce una puntuación, pulsa + e introduce la siguiente. Listo registra el total de tu turno.",
-  "This match has no winner yet. Finish it to save the result in match history. Ending now discards the unfinished match.": "Esta partida todavía no tiene ganador. Termínala para guardar el resultado en el historial. Si la finalizas ahora, la partida incompleta se descartará."
+  "This match has no winner yet. Finish it to save the result in match history. Ending now discards the unfinished match.": "Esta partida todavía no tiene ganador. Termínala para guardar el resultado en el historial. Si la finalizas ahora, la partida incompleta se descartará.",
+  "House: Bullseye also scores on Triple": "Regla local: la diana también cuenta en Triple",
+  "Standard: numbered triples only": "Estándar: solo triples numerados",
+  "Bullseye on Triple": "Diana en Triple",
+  "Standard rules": "Reglas estándar",
+  "Triple or Bullseye": "Triple o diana",
+  "Numbered triples and Bullseye (50) add points. Outer Bull (25) does not count. Miss all three and your score is halved.": "Los triples numerados y la diana (50) suman puntos. El Bull exterior (25) no cuenta. Si fallas los tres, tu puntuación se reduce a la mitad.",
+  "House rule: Bullseye (50) also scores in the Triple round. Outer Bull (25) only scores in the Bull round.": "Regla local: la diana (50) también suma puntos en la ronda Triple. El Bull exterior (25) solo suma en la ronda Bull.",
+  "Hits / turn": "Aciertos / turno",
+  "Target hits ÷ darts counted × 3. Each dart on 15–20 or Bull counts once, even on a closed target. Extended Double and Triple rows also count once. Misses and other numbers count zero.": "Aciertos en objetivos ÷ dardos contados × 3. Cada dardo en 15–20 o Bull cuenta una vez, incluso en un objetivo cerrado. Las filas Double y Triple del modo ampliado también cuentan una vez. Los fallos y otros números cuentan cero."
 });

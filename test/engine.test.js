@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,throwDart,endTurn,completeVisit,throwAroundRing,dartLabel,checkout,checkoutOptions,recordTotal,bustTurn,scoreAverage,points,MODES,target,cricketTargets} from '../src/engine.js';
+import {createGame,throwDart,endTurn,completeVisit,throwAroundRing,dartLabel,checkout,checkoutOptions,recordTotal,bustTurn,scoreAverage,hitAverage,halveHit,points,MODES,target,cricketTargets} from '../src/engine.js';
 const g=(mode,opts)=>createGame(mode,['Anna','Bo'],opts);
 const dart=(s,n,m=1)=>throwDart(s,n,m);
 const turn=(s,ds)=>endTurn(ds.reduce((s,[n,m])=>dart(s,n,m),s));
@@ -379,4 +379,59 @@ test('legacy games stay untracked until a new game and never fabricate old dart 
   assert.equal(scoreAverage(recordTotal(rematch,100)),100);
  }
  const invalid=g('x01');invalid.players[0].scoringStats={points:NaN,darts:3};assert.equal(scoreAverage(invalid),null);
+});
+
+test('Halve-it Bullseye scores on Double and the selected Triple house rule',()=>{
+ for(const round of [3,6]){
+  const game=createGame('halve',['A']);game.round=round;
+  assert.equal(game.options.bullseyeOnTriple,true);assert.equal(halveHit(game,{n:25,m:2}),true);
+  const next=endTurn(throwDart(game,25,2));assert.equal(next.players[0].score,90);
+  assert.equal(game.players[0].score,40,'Scoring must preserve the undo snapshot.');
+  const missed=endTurn(throwDart(game,25));assert.equal(missed.players[0].score,20,'Outer Bull is not a double or triple.');
+ }
+ const standard=createGame('halve',['A'],{bullseyeOnTriple:false});standard.round=6;
+ assert.equal(halveHit(standard,{n:25,m:2}),false);assert.equal(endTurn(throwDart(standard,25,2)).players[0].score,20);
+ assert.equal(endTurn(throwDart(standard,20,3)).players[0].score,100);
+ const bull=createGame('halve',['A']);bull.round=9;
+ assert.equal(endTurn(throwDart(bull,25)).players[0].score,65);assert.equal(endTurn(throwDart(bull,25,2)).players[0].score,90);
+ assert.throws(()=>throwDart(bull,25,3),/Invalid dart/,'The house rule scores a real Bullseye, not a nonexistent triple Bull.');
+});
+
+test('Cricket hit averages count successful darts once and remain player-specific',()=>{
+ for(const mode of ['cricket','cutthroat']){
+  const original=createGame(mode,['A','B']);assert.equal(hitAverage(original),null);assert.deepEqual(original.players[0].hitStats,{hits:0,darts:0});
+  let game=throwDart(original,20,3);assert.deepEqual(game.players[0].hitStats,{hits:1,darts:1});
+  game=throwDart(throwDart(game,0),0);assert.equal(hitAverage(game,0),1);assert.equal(hitAverage(game,1),null);
+  game=endTurn(game);game=throwDart(throwDart(throwDart(game,15),16,2),0);
+  assert.equal(hitAverage(game,1),2);assert.equal(hitAverage(game,0),1);
+  assert.deepEqual(original.players[0].hitStats,{hits:0,darts:0});
+  assert.equal(hitAverage(JSON.parse(JSON.stringify(game)),1),2);
+ }
+});
+
+test('Cricket target accuracy includes Bull and selected ring rows but excludes other numbers',()=>{
+ let game=createGame('cricket',['A','B']);
+ game=throwDart(game,null,2,'double');game=throwDart(game,null,3,'triple');game=throwDart(game,25,2);
+ assert.equal(hitAverage(game),3);assert.deepEqual(game.players[0].hitStats,{hits:3,darts:3});
+ const classic=createGame('cricket',['A','B'],{cricketVariant:'classic'});
+ let missed=throwDart(throwDart(throwDart(classic,7,2),14,3),0);assert.equal(hitAverage(missed),0);
+ classic.players[0].marks[20]=3;classic.players[1].marks[20]=3;
+ const closed=endTurn(throwDart(classic,20,3));assert.equal(closed.players[0].score,0);assert.equal(hitAverage(closed,0),1,'A dart still hit a Cricket target even when it was closed.');
+});
+
+test('Cricket hit averages count skipped darts on ended turns and actual darts on winning turns',()=>{
+ let game=createGame('cricket',['A','B']);game=endTurn(throwDart(game,20,3));
+ assert.deepEqual(game.players[0].hitStats,{hits:1,darts:3});assert.equal(hitAverage(game,0),1);
+ assert.equal(endTurn(game),game,'A second End turn must not add missed darts.');
+ const final=createGame('cricket',['A']);final.players[0].marks=Object.fromEntries(cricketTargets(final).map(n=>[n,3]));final.players[0].marks[25]=2;
+ const won=throwDart(final,25);assert.deepEqual(won.winner,[0]);assert.deepEqual(won.players[0].hitStats,{hits:1,darts:1});
+ assert.equal(hitAverage(won),3);assert.equal(endTurn(won),won);
+});
+
+test('Cricket legacy and malformed hit counts never invent historical averages',()=>{
+ let legacy=createGame('cricket',['A']);delete legacy.players[0].hitStats;
+ assert.equal(hitAverage(legacy),null);legacy=endTurn(throwDart(legacy,20));assert.equal(hitAverage(legacy),null);assert.equal('hitStats' in legacy.players[0],false);
+ const rematch=createGame('cricket',['A']);assert.deepEqual(rematch.players[0].hitStats,{hits:0,darts:0});
+ for(const hitStats of [{hits:4,darts:3},{hits:-1,darts:3},{hits:NaN,darts:3},{hits:1,darts:0}]){rematch.players[0].hitStats=hitStats;assert.equal(hitAverage(rematch),null);}
+ assert.equal(hitAverage(createGame('x01',['A'])),null);
 });

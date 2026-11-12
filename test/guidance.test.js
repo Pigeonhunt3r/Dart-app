@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {guidance} from '../src/guidance.js';
-import {MODES,createGame,throwDart,bustTurn} from '../src/engine.js';
+import {MODES,createGame,throwDart,bustTurn,endTurn} from '../src/engine.js';
 
 const make=(mode,options={})=>{const game=createGame(mode,['Alex','Bo'],options);game.options={...game.options,...options};return game;};
 
@@ -101,5 +101,15 @@ test('Cricket guidance offers End turn when only non-scoring closing rows remain
   game.players[0].marks.double=3;game.players[0].marks.triple=3;
   game.players[mode==='cricket'?1:0].score=40;
   const guide=guidance(game);assert.equal(guide.target,'Scoring targets closed');assert.match(guide.detail,/Use End turn/);
+ }
+});
+
+test('Halve-it Bullseye guidance and final scoring agree for Double and Triple variants',()=>{
+ for(const [round,bullseyeOnTriple,scored] of [[3,true,true],[3,false,true],[6,true,true],[6,false,false]]){
+  let game=make('halve',{bullseyeOnTriple});game.round=round;
+  if(round===6&&bullseyeOnTriple){assert.equal(guidance(game).target,'Triple or Bullseye');assert.match(guidance(game).detail,/Bullseye \(50\)/);}
+  for(const [n,m] of [[25,2],[0,1],[0,1]])game=throwDart(game,n,m);
+  assert.match(guidance(game).detail,scored?/add 50 points/:/halve to 20/);
+  assert.equal(endTurn(game).players[0].score,scored?90:20);
  }
 });

@@ -2,6 +2,16 @@
 
 This records development checks, not commercial store readiness.
 
+## Preview 1.0.26 Halve-it Bullseye and Cricket hit averages
+
+Halve-it has explicit Bull/Bullseye controls in every round and both calculator shortcuts above its board. Bullseye qualifies on Double and the requested default Bullseye-on-Triple house rule; a selectable standard variant keeps Triple limited to numbered triples. Scoring and both guidance paths share `halveHit`, so the preview and applied score agree. Bullseye remains 50 points and a triple Bull is still invalid. Older unfinished Halve-it games without a variant adopt the house rule for future play; completed legacy records retain standard-rule labels and past scores are not recalculated.
+
+Cricket/Cut-throat track per-player successful target darts in optional `hitStats` counters. Each accepted number/Bull or selected ring-row dart counts once, including closed targets; misses and non-target numbers count zero. `hitAverage` is hits ÷ darts × 3, bounded at 0–3. Ended partial turns count skipped darts as misses; immediate wins retain the actual dart count. Existing games/results without counters retain an unknown average until a new match. The optional counters are copied into history without rejecting older records or changing storage/clear-history semantics.
+
+All **106 unit tests** and **10 browser suites** pass. Added checks cover Double/Triple/Bull scoring and house/standard choices, shared guidance, 1/2/3 hit averages, player-specific weighted totals, ring/Bull/closed-target hits, early turns, wins, missing/invalid old counters, immutable results and reload. The new browser suite plays complete Halve-it games through both input methods, tests failed-save retry/Undo, verifies standard Triple misses, shows 1/2/3 then weighted Cricket averages, checks saved results and legacy migration, and exercises all six languages at narrow widths. Both screenshots were visually reviewed and retained under `store/screenshots/1.0.26-*`.
+
+Android debug/unsigned release APK/AAB builds, lint (0 errors, 2 existing warnings), syntax and web export pass. VersionCode 28 native checks add a complete Halve-it game with Bullseye on Double/Triple/Bull, saved house settings, live 1/2/3 Cricket averages, weighted counters, completed-history averages and process-death persistence. The build job budget increases from 30 to 40 minutes for the extra complete games on both Android versions; all existing assertions and per-check time limits remain required. The immutable `v1.0.26-alpha.1` APK must pass Android 15/16 and published-byte verification before release.
+
 ## Preview 1.0.25 Cricket winners and match history
 
 Cut-throat Cricket could leave a match unfinished after an opponent's penalty hit made an already closed player the winner. Only the active player's win conditions were evaluated, so the winning result was never archived. The scorer now evaluates every player after each Cricket-family hit and retains every simultaneous qualifying winner. Existing atomic game/result storage, Undo retraction and history-deletion behavior are unchanged.

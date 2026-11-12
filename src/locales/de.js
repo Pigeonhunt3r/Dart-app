@@ -437,5 +437,14 @@ export default Object.freeze({
   "Date unavailable": "Datum unbekannt",
   "Add another score": "Weiteren Wert addieren",
   "Enter a score, tap +, then enter the next. Done records the total for your turn.": "Gib einen Wert ein, tippe auf + und gib den nächsten ein. Fertig trägt die Summe deiner Aufnahme ein.",
-  "This match has no winner yet. Finish it to save the result in match history. Ending now discards the unfinished match.": "Diese Partie hat noch keinen Sieger. Spiele sie zu Ende, um das Ergebnis im Spielverlauf zu speichern. Wenn du jetzt beendest, wird die unvollendete Partie verworfen."
+  "This match has no winner yet. Finish it to save the result in match history. Ending now discards the unfinished match.": "Diese Partie hat noch keinen Sieger. Spiele sie zu Ende, um das Ergebnis im Spielverlauf zu speichern. Wenn du jetzt beendest, wird die unvollendete Partie verworfen.",
+  "House: Bullseye also scores on Triple": "Hausregel: Bullseye zählt auch bei Triple",
+  "Standard: numbered triples only": "Standard: nur nummerierte Triples",
+  "Bullseye on Triple": "Bullseye bei Triple",
+  "Standard rules": "Standardregeln",
+  "Triple or Bullseye": "Triple oder Bullseye",
+  "Numbered triples and Bullseye (50) add points. Outer Bull (25) does not count. Miss all three and your score is halved.": "Nummerierte Triples und Bullseye (50) bringen Punkte. Äußeres Bull (25) zählt nicht. Verfehlst du alle drei, wird dein Punktestand halbiert.",
+  "House rule: Bullseye (50) also scores in the Triple round. Outer Bull (25) only scores in the Bull round.": "Hausregel: Bullseye (50) bringt auch in der Triple-Runde Punkte. Äußeres Bull (25) zählt nur in der Bull-Runde.",
+  "Hits / turn": "Treffer / Aufnahme",
+  "Target hits ÷ darts counted × 3. Each dart on 15–20 or Bull counts once, even on a closed target. Extended Double and Triple rows also count once. Misses and other numbers count zero.": "Zieltreffer ÷ gezählte Darts × 3. Jeder Dart auf 15–20 oder Bull zählt einmal, auch bei einem geschlossenen Ziel. Die erweiterten Double- und Triple-Reihen zählen ebenfalls einmal. Fehlwürfe und andere Zahlen zählen null."
 });

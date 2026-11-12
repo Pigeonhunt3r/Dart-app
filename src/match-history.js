@@ -12,7 +12,8 @@ function result(game,id,completedAt,{imported=game.imported===true}={}){
   players:game.players.map(player=>({
    name:player.name,score:player.score,marks:structuredClone(player.marks||{}),
    progress:player.progress,lives:player.lives,target:player.target,
-   ...(player.scoringStats?{scoringStats:{...player.scoringStats}}:{})
+   ...(player.scoringStats?{scoringStats:{...player.scoringStats}}:{}),
+   ...(player.hitStats?{hitStats:{...player.hitStats}}:{})
   }))
  };
 }

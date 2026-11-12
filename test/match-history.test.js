@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,throwDart,endTurn,scoreAverage,cricketTargets} from '../src/engine.js';
+import {createGame,throwDart,endTurn,scoreAverage,hitAverage,cricketTargets} from '../src/engine.js';
 import {MAX_MATCHES,readMatchHistory,prepareMatchState} from '../src/match-history.js';
 
 const now=()=> '2026-10-31T12:34:56.000Z';
@@ -121,4 +121,16 @@ test('old, malformed and duplicate archive entries cannot break the history scre
  const bad=[null,{}, {...good,mode:'unknown'},{...good,completedAt:'invalid'},{...good,round:0},{...good,winner:[7]},{...good,winner:[]},{...good,winner:[0,0]},{...good,players:[{name:' ',score:0}]},{...good,players:[{name:'A',score:-1}]}];
  assert.deepEqual(readMatchHistory([...bad,good]),[good]);
  const corrected={...good,winner:[1]};assert.deepEqual(readMatchHistory([good,corrected]),[corrected]);
+});
+
+test('Cricket history preserves independent hit averages while older records remain unknown',()=>{
+ let game={...createGame('cricket',['Alex']),matchId:'hit-average'};
+ game.players[0].marks=Object.fromEntries(cricketTargets(game).map(n=>[n,3]));game.players[0].marks[25]=2;
+ game.players[0].hitStats={hits:3,darts:6};game=throwDart(game,25);
+ const saved=prepareMatchState([],null,game,{now});
+ assert.deepEqual(saved.matches[0].players[0].hitStats,{hits:4,darts:7});
+ const [record]=readMatchHistory(JSON.parse(JSON.stringify(saved.matches)));assert.equal(hitAverage(record,0),12/7);
+ game.players[0].hitStats.hits=0;assert.equal(hitAverage(record,0),12/7,'The saved result must not share live counters.');
+ const old=JSON.parse(JSON.stringify(record));delete old.players[0].hitStats;
+ assert.equal(hitAverage(readMatchHistory([old])[0],0),null);assert.equal(readMatchHistory([old]).length,1);
 });

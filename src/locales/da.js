@@ -442,5 +442,14 @@ export const DANISH=Object.freeze({
   "Date unavailable": "Dato ukendt",
   "Add another score": "Tilføj en score mere",
   "Enter a score, tap +, then enter the next. Done records the total for your turn.": "Indtast en score, tryk +, og indtast den næste. Færdig registrerer turens samlede score.",
-  "This match has no winner yet. Finish it to save the result in match history. Ending now discards the unfinished match.": "Denne kamp har endnu ingen vinder. Spil den færdig for at gemme resultatet i kamphistorikken. Afslutter du nu, kasseres den uafsluttede kamp."
+  "This match has no winner yet. Finish it to save the result in match history. Ending now discards the unfinished match.": "Denne kamp har endnu ingen vinder. Spil den færdig for at gemme resultatet i kamphistorikken. Afslutter du nu, kasseres den uafsluttede kamp.",
+  "House: Bullseye also scores on Triple": "Husregel: Bullseye tæller også på Triple",
+  "Standard: numbered triples only": "Standard: kun nummererede tripler",
+  "Bullseye on Triple": "Bullseye på Triple",
+  "Standard rules": "Standardregler",
+  "Triple or Bullseye": "Triple eller Bullseye",
+  "Numbered triples and Bullseye (50) add points. Outer Bull (25) does not count. Miss all three and your score is halved.": "Nummererede tripler og Bullseye (50) giver point. Ydre Bull (25) tæller ikke. Mis alle tre, og din score halveres.",
+  "House rule: Bullseye (50) also scores in the Triple round. Outer Bull (25) only scores in the Bull round.": "Husregel: Bullseye (50) giver også point i Triple-runden. Ydre Bull (25) giver kun point i Bull-runden.",
+  "Hits / turn": "Træffere / tur",
+  "Target hits ÷ darts counted × 3. Each dart on 15–20 or Bull counts once, even on a closed target. Extended Double and Triple rows also count once. Misses and other numbers count zero.": "Måltræffere ÷ talte pile × 3. Hver pil på 15–20 eller Bull tæller én gang, også på et lukket mål. De udvidede Double- og Triple-rækker tæller også én gang. Forbi og andre tal tæller nul."
 });

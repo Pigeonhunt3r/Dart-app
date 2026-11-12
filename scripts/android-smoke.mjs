@@ -648,6 +648,10 @@ try{
   assert.equal(completed.game.active,2);assert.deepEqual(completed.game.winner,[0]);
   assert.equal(completed.matches.length,baseline+1);assert.equal(completed.matches.at(-1).mode,'cutthroat');
   assert.deepEqual(completed.matches.at(-1).winner,[0]);assert.deepEqual(completed.matches.at(-1).players.map(player=>player.score),[20,45,20]);
+  if(versionCode>=28){
+   assert.deepEqual(completed.matches.at(-1).players[0].hitStats,{hits:14,darts:15});
+   assert.equal(await cdp.evaluate("document.querySelector('[data-hit-average-player=\"0\"]').textContent"),'2.80');
+  }
   await click('#end-session');const ended=await cdp.evaluate('window.OcheGameStore.load()');
   assert.equal(JSON.parse(ended).game,null);assert.equal(JSON.parse(ended).matches.length,baseline+1);
   closeWebView();android('shell','am','force-stop',packageName);launch();await connectWebView();
@@ -655,12 +659,51 @@ try{
   await click('#match-history');
   assert.equal(await cdp.evaluate("document.querySelector('.history-card').dataset.matchId"),completed.game.matchId);
   assert.match(await cdp.evaluate("document.querySelector('.history-winner').textContent"),/Alex wins/);
+  if(versionCode>=28){await click('.history-card summary');assert.match(await cdp.evaluate("document.querySelector('.history-results').textContent"),/Hits \/ turn[\s\S]*2\.80/);}
   await writeFile(`${reportPrefix}-cricket-history.png`,execFileSync(adb,['-s',serial,'exec-out','screencap','-p'],{timeout:15000,maxBuffer:8*1024*1024}));
   await click('#close-history');assert.ok(!android('logcat','-d','-b','crash').includes(packageName),'Android recorded a crash during the Cricket history checks.');
   console.log('Native Cricket history passed: natural three-player opponent-penalty win, correct winner/scores, session ending and process-death persistence.');
  }
 
- if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,`\nAndroid API ${api}: exact APK installation, same-key reinstall, real scoring and process-death persistence passed. For versionCode 4+, English/Danish Android app language passed; versions 4–9 also check the former native exit dialog. For versionCode 6+, named-player entry, rematch, cross-mode roster reuse and session ending passed. For versionCode 7+, the visible regular keypad, atomic repeated-tap triple entry and durable in-app language selection also passed. For versionCode 8+, top scores, mode guidance, accelerated Around with Double/Triple/Bull stages and extended Cricket category credit also passed. For versionCode 9+, calculator and numeric Done advance once, one undo restores the pre-calculator turn, the next player persists across process death and language changes, checkout help shows three legal alternatives, and the Around Double/Triple buttons complete their stages. For versionCode 10+, English/Danish themed exit dialogs, Cancel, Back dismissal, End game cancellation and confirmed Close app/relaunch preserve the saved match. For versionCode 11+, dark app/scoring surfaces, per-player X01/Count Up three-dart averages, exact hits, numeric visits, undo, process-death recovery, English/Danish formatting and close/relaunch persistence also passed. For versionCode 27+, a natural three-player Cut-throat game detects an opponent-turn winner and retains the result after session ending and process death.\n`);
+ if(versionCode>=28){
+  stage='Halve-it Bullseye scoring';
+  await click('[data-mode="halve"]');await click('#remove-player');await typePlayers(['Alex']);await click('.start-button');
+  assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.options.bullseyeOnTriple'),true);
+  for(let round=1;round<=9;round++){
+   assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.round'),round);
+   if([3,6,9].includes(round)){
+    assert.equal(await cdp.evaluate("Boolean(document.querySelector('[data-hit=\"25\"]')&&document.querySelector('[data-hit=\"bullseye\"]'))"),true,'Bull and Bullseye must be available on Double and Triple.');
+    if(round===3){
+     await click('#calculator');
+     assert.equal(await cdp.evaluate("document.querySelector('.calculator-bulls').nextElementSibling.classList.contains('board-container')"),true);
+     await click('#calculator-bullseye');await click('#calculator-done');
+    }else{await click('[data-hit="bullseye"]');await click('#add-dart');}
+   }
+   await click('#next');
+   if(round===3)assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.players[0].score'),60,'Double Bull must add 50, not halve 10.');
+   if(round===6)assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.players[0].score'),65,'The Triple house rule must add 50, not halve 15.');
+  }
+  await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner'))"),'Halve-it did not finish after Bull.');
+  assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.players[0].score'),66);
+  assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).matches.at(-1).options.bullseyeOnTriple'),true);
+  await click('#end-session');
+  stage='Cricket successful-dart averages';
+  await click('[data-mode="cricket"]');await typePlayers(['Alex','Bo']);await click('.start-button');
+  async function hitAvg(index,value){assert.equal(await cdp.evaluate(`document.querySelector('[data-hit-average-player="${index}"]').textContent`),value);}
+  await hitAvg(0,'—');await hitDart(20,3);await click('[data-special="miss"]');await click('[data-special="miss"]');await hitAvg(0,'1.00');await click('#next');
+  await hitDart(15);await hitDart(16,2);await hitDart(25);await hitAvg(1,'3.00');await click('#next');
+  await hitDart(19,3);await hitDart(18,2);await hitDart(25,2);await hitAvg(0,'2.00');await hitAvg(1,'3.00');
+  const persisted=await cdp.evaluate('window.OcheGameStore.load()');
+  assert.deepEqual(JSON.parse(persisted).game.players[0].hitStats,{hits:4,darts:6});
+  closeWebView();android('shell','am','force-stop',packageName);launch();await connectWebView();
+  assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),persisted);await hitAvg(0,'2.00');await hitAvg(1,'3.00');
+  await cdp.evaluate('window.scrollTo(0,0)');
+  await writeFile(`${reportPrefix}-cricket-hit-averages.png`,execFileSync(adb,['-s',serial,'exec-out','screencap','-p'],{timeout:15000,maxBuffer:8*1024*1024}));
+  assert.ok(!android('logcat','-d','-b','crash').includes(packageName),'Android recorded a crash during Bull/hit-average checks.');
+  console.log('Native Halve-it and hit averages passed: Double/Triple Bullseye, both Bull options, 1/2/3 successful target darts, weighted player-specific counters and process-death persistence.');
+ }
+
+ if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,`\nAndroid API ${api}: exact APK installation, same-key reinstall, real scoring and process-death persistence passed. For versionCode 4+, English/Danish Android app language passed; versions 4–9 also check the former native exit dialog. For versionCode 6+, named-player entry, rematch, cross-mode roster reuse and session ending passed. For versionCode 7+, the visible regular keypad, atomic repeated-tap triple entry and durable in-app language selection also passed. For versionCode 8+, top scores, mode guidance, accelerated Around with Double/Triple/Bull stages and extended Cricket category credit also passed. For versionCode 9+, calculator and numeric Done advance once, one undo restores the pre-calculator turn, the next player persists across process death and language changes, checkout help shows three legal alternatives, and the Around Double/Triple buttons complete their stages. For versionCode 10+, English/Danish themed exit dialogs, Cancel, Back dismissal, End game cancellation and confirmed Close app/relaunch preserve the saved match. For versionCode 11+, dark app/scoring surfaces, per-player X01/Count Up three-dart averages, exact hits, numeric visits, undo, process-death recovery, English/Danish formatting and close/relaunch persistence also passed. For versionCode 27+, a natural three-player Cut-throat game detects an opponent-turn winner and retains the result after session ending and process death. For versionCode 28+, Bullseye scores on Halve-it Double/Triple house rounds, and player-specific Cricket successful-dart averages survive process death and remain in match history.\n`);
  console.log('Native Android smoke passed: install, same-key reinstall, launch, 12-game UI, dartboard Done, undo, numeric score, repeated-tap exact dart entry and process-death persistence.');
 }catch(error){
  let web;

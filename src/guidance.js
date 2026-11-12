@@ -1,5 +1,5 @@
 import {t} from './i18n.js';
-import {gameMessage,points,target,cricketTargets,targetLabel,isExtendedAround,isExtendedCricket} from './engine.js';
+import {gameMessage,points,target,cricketTargets,targetLabel,isExtendedAround,isExtendedCricket,halveHit} from './engine.js';
 
 const cricketLabel=targetLabel;
 const golfStrokes=(dart,hole)=>dart?.n===hole?({1:3,2:1,3:2}[dart.m]):5;
@@ -20,7 +20,7 @@ export function guidance(game){
   if(bust)detail=t('The whole turn was cancelled. Scores are back where they were at the start of the turn. Press Next player.');
   else if(game.mode==='golf')detail=t('Your last dart gives {result} for this hole. Press Next player to keep that result.',{result:strokeResult(golfStrokes(game.darts.at(-1),game.round))});
   else if(game.mode==='halve'){
-   const current=target(game),hits=game.darts.filter(dart=>current==='Double'?dart.m===2:current==='Triple'?dart.m===3:current==='Bull'?dart.n===25:dart.n===current);
+   const hits=game.darts.filter(dart=>halveHit(game,dart));
    detail=hits.length?t('Your target hits add {points} points. Press Next player to apply the turn.',{points:hits.reduce((sum,dart)=>sum+points(dart),0)}):t('No target hits this turn: your score will halve to {score}. Press Next player to apply it.',{score:Math.floor(player.score/2)});
   }
   return {title:bust?t('Bust — turn cancelled'):t('Turn complete'),target:t('Next player'),detail,action:t('Next player')};
@@ -68,8 +68,9 @@ export function guidance(game){
   result.detail=t('Only {number} scores this round. Single + Double + Triple on it in the same turn wins immediately.',{number:game.round});
  }else if(game.mode==='halve'){
   const current=target(game);
-  result.target=current==='Double'?t('Any double'):current==='Triple'?t('Any triple'):current==='Bull'?'Bull':t('Hit {number}',{number:current});
-  result.detail=current==='Double'?t('Any double, including Bullseye, adds points. Miss all three and your score is halved.'):current==='Triple'?t('Any triple adds points. Miss all three and your score is halved.'):current==='Bull'?t('Bull (25) and Bullseye (50) add points. Miss both with all three darts and your score is halved.'):t('Only hits on {number} add points. Miss it with all three darts and your score is halved.',{number:current});
+  const house=game.options?.bullseyeOnTriple===true;
+  result.target=current==='Double'?t('Any double'):current==='Triple'?(house?t('Triple or Bullseye'):t('Any triple')):current==='Bull'?'Bull':t('Hit {number}',{number:current});
+  result.detail=current==='Double'?t('Any double, including Bullseye, adds points. Miss all three and your score is halved.'):current==='Triple'?(house?t('Numbered triples and Bullseye (50) add points. Outer Bull (25) does not count. Miss all three and your score is halved.'):t('Any triple adds points. Miss all three and your score is halved.')):current==='Bull'?t('Bull (25) and Bullseye (50) add points. Miss both with all three darts and your score is halved.'):t('Only hits on {number} add points. Miss it with all three darts and your score is halved.',{number:current});
  }else if(game.mode==='countup'){
   result.target=t('Score as much as possible');
   result.detail=t('Every field counts. This is turn {round} of 8; enter a 0–180 turn total or record exact darts.',{round:game.round});

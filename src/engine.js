@@ -21,7 +21,7 @@ export function createGame(mode,names,options={}){
  if(playerNames.some(name=>!name))throw Error(t('Enter a name for every player (at least one non-space character).'));
  if(playerNames.some(name=>name.length>24))throw Error(t('Player names must be 24 characters or fewer.'));
  const start=[301,501,701,1001].includes(Number(options.start))?Number(options.start):501;
- return {mode,options:{start,doubleOut:options.doubleOut!==false,...(mode==='around'?{aroundVariant:options.aroundVariant==='classic'?'classic':'extended'}:{}),...(['cricket','cutthroat'].includes(mode)?{cricketVariant:options.cricketVariant==='classic'?'classic':'extended'}:{})},players:playerNames.map((name,i)=>({name,score:mode==='x01'?start:mode==='halve'?40:0,marks:{},progress:1,lives:3,killer:false,target:i+1,...(['x01','countup'].includes(mode)?{scoringStats:{points:0,darts:0}}:{})})),active:0,round:1,darts:[],winner:null,message:'',turnStart:null};
+ return {mode,options:{start,doubleOut:options.doubleOut!==false,...(mode==='around'?{aroundVariant:options.aroundVariant==='classic'?'classic':'extended'}:{}),...(['cricket','cutthroat'].includes(mode)?{cricketVariant:options.cricketVariant==='classic'?'classic':'extended'}:{}),...(mode==='halve'?{bullseyeOnTriple:options.bullseyeOnTriple!==false}:{})},players:playerNames.map((name,i)=>({name,score:mode==='x01'?start:mode==='halve'?40:0,marks:{},progress:1,lives:3,killer:false,target:i+1,...(['x01','countup'].includes(mode)?{scoringStats:{points:0,darts:0}}:{}),...(['cricket','cutthroat'].includes(mode)?{hitStats:{hits:0,darts:0}}:{})})),active:0,round:1,darts:[],winner:null,message:'',turnStart:null};
 }
 export const points=d=>d.anyRing?0:d.n*d.m;
 const hasScoringStats=player=>Number.isInteger(player?.scoringStats?.points)&&player.scoringStats.points>=0&&Number.isInteger(player.scoringStats.darts)&&player.scoringStats.darts>=0;
@@ -33,6 +33,14 @@ export function scoreAverage(game,playerIndex=game.active){
 function addScoringStats(player,scored,darts){
  if(hasScoringStats(player)){player.scoringStats.points+=scored;player.scoringStats.darts+=darts;}
 }
+
+const hasHitStats=player=>Number.isInteger(player?.hitStats?.hits)&&player.hitStats.hits>=0&&Number.isInteger(player.hitStats.darts)&&player.hitStats.darts>=player.hitStats.hits;
+/** Successful Cricket target darts per three darts; multipliers still count once. */
+export function hitAverage(game,playerIndex=game.active){
+ const player=game.players?.[playerIndex];
+ return ['cricket','cutthroat'].includes(game.mode)&&hasHitStats(player)&&player.hitStats.darts>0?3*player.hitStats.hits/player.hitStats.darts:null;
+}
+function addHitStats(player,hits,darts){if(hasHitStats(player)){player.hitStats.hits+=hits;player.hitStats.darts+=darts;}}
 
 export const isExtendedAround=g=>g.options?.aroundVariant==='extended';
 export const isExtendedCricket=g=>['cricket','cutthroat'].includes(g.mode)&&g.options?.cricketVariant==='extended';
@@ -73,6 +81,7 @@ export function throwDart(state,n,m=1,category='number'){
    g.players=structuredClone(g.turnStart);addScoringStats(g.players[g.active],0,3);g.message="Bust! Points from this turn are cancelled.";while(g.darts.length<3)g.darts.push({n:0,m:1,bust:true});
   }else {p.score=left;addScoringStats(p,v,1);if(left===0)finish(g,[g.active]);}
  }else if(['cricket','cutthroat'].includes(g.mode)){
+  addHitStats(p,category!=='number'||n>=15?1:0,1);
   if(category!=='number'||n>=15){const row=category==='number'?n:category,marks=category==='number'?m:1,old=p.marks[row]||0,extra=Math.max(0,old+marks-3),scored=category==='number'?extra*n:0;p.marks[row]=Math.min(3,old+marks);
    if(g.mode==='cricket'){if(g.players.some((q,i)=>i!==g.active&&(q.marks[row]||0)<3))p.score+=scored;}
    else g.players.forEach((q,i)=>{if(i!==g.active&&(q.marks[row]||0)<3)q.score+=scored;});
@@ -102,11 +111,15 @@ export function throwDart(state,n,m=1,category='number'){
  }
  return g;
 }
-function halveMatch(d,t){return t==='Double'?d.m===2:t==='Triple'?d.m===3:t==='Bull'?d.n===25:d.n===t;}
+export function halveHit(game,dart){
+ const wanted=target(game);
+ return wanted==='Double'?dart.m===2:wanted==='Triple'?(dart.m===3||(game.options?.bullseyeOnTriple===true&&dart.n===25&&dart.m===2)):wanted==='Bull'?dart.n===25:dart.n===wanted;
+}
 export function endTurn(state){
  if(state.winner!==null||state.darts.length===0)return state;
  const g=structuredClone(state),p=g.players[g.active];
- if(g.mode==='halve'){const hits=g.darts.filter(d=>halveMatch(d,target(g)));p.score=hits.length?p.score+hits.reduce((s,d)=>s+points(d),0):Math.floor(p.score/2);}
+ if(g.mode==='halve'){const hits=g.darts.filter(d=>halveHit(g,d));p.score=hits.length?p.score+hits.reduce((s,d)=>s+points(d),0):Math.floor(p.score/2);}
+ if(['cricket','cutthroat'].includes(g.mode))addHitStats(p,0,Math.max(0,3-g.darts.length));
  if(g.mode==='golf'){const d=g.darts.at(-1);p.score+=d.n===g.round?({1:3,2:1,3:2}[d.m]):5;}
  const limits={shanghai:7,halve:9,countup:8,baseball:9,golf:9};
  let next=g.active;do{next=(next+1)%g.players.length;}while(g.mode==='killer'&&g.players[next].lives===0);

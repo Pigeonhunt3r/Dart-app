@@ -437,5 +437,14 @@ export default Object.freeze({
   "Date unavailable": "Date inconnue",
   "Add another score": "Ajouter un autre score",
   "Enter a score, tap +, then enter the next. Done records the total for your turn.": "Saisissez un score, touchez +, puis saisissez le suivant. « Valider » enregistre le total de votre tour.",
-  "This match has no winner yet. Finish it to save the result in match history. Ending now discards the unfinished match.": "Cette partie n’a pas encore de vainqueur. Terminez-la pour enregistrer le résultat dans l’historique. Y mettre fin maintenant supprime la partie inachevée."
+  "This match has no winner yet. Finish it to save the result in match history. Ending now discards the unfinished match.": "Cette partie n’a pas encore de vainqueur. Terminez-la pour enregistrer le résultat dans l’historique. Y mettre fin maintenant supprime la partie inachevée.",
+  "House: Bullseye also scores on Triple": "Règle maison : plein centre aussi au Triple",
+  "Standard: numbered triples only": "Standard : triples numérotés uniquement",
+  "Bullseye on Triple": "Plein centre au Triple",
+  "Standard rules": "Règles standard",
+  "Triple or Bullseye": "Triple ou plein centre",
+  "Numbered triples and Bullseye (50) add points. Outer Bull (25) does not count. Miss all three and your score is halved.": "Les triples numérotés et le plein centre (50) rapportent des points. Le Bull extérieur (25) ne compte pas. Si les trois fléchettes manquent la cible, votre score est divisé par deux.",
+  "House rule: Bullseye (50) also scores in the Triple round. Outer Bull (25) only scores in the Bull round.": "Règle maison : le plein centre (50) rapporte aussi des points dans la manche Triple. Le Bull extérieur (25) ne compte que dans la manche Bull.",
+  "Hits / turn": "Touches / volée",
+  "Target hits ÷ darts counted × 3. Each dart on 15–20 or Bull counts once, even on a closed target. Extended Double and Triple rows also count once. Misses and other numbers count zero.": "Touches sur les cibles ÷ fléchettes comptées × 3. Chaque fléchette sur 15–20 ou Bull compte une fois, même sur une cible fermée. Les lignes Double et Triple du mode étendu comptent aussi une fois. Les ratés et les autres nombres comptent zéro."
 });

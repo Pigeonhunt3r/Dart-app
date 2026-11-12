@@ -437,5 +437,14 @@ export default Object.freeze({
   "Date unavailable": "Data desconhecida",
   "Add another score": "Somar outra pontuação",
   "Enter a score, tap +, then enter the next. Done records the total for your turn.": "Digite uma pontuação, toque em + e digite a próxima. Concluir registra o total da sua rodada.",
-  "This match has no winner yet. Finish it to save the result in match history. Ending now discards the unfinished match.": "Esta partida ainda não tem vencedor. Termine-a para salvar o resultado no histórico. Encerrar agora descarta a partida inacabada."
+  "This match has no winner yet. Finish it to save the result in match history. Ending now discards the unfinished match.": "Esta partida ainda não tem vencedor. Termine-a para salvar o resultado no histórico. Encerrar agora descarta a partida inacabada.",
+  "House: Bullseye also scores on Triple": "Regra da casa: Centro também pontua no Triplo",
+  "Standard: numbered triples only": "Padrão: apenas triplos numerados",
+  "Bullseye on Triple": "Centro no Triplo",
+  "Standard rules": "Regras padrão",
+  "Triple or Bullseye": "Triplo ou Centro",
+  "Numbered triples and Bullseye (50) add points. Outer Bull (25) does not count. Miss all three and your score is halved.": "Triplos numerados e Centro (50) somam pontos. O Bull externo (25) não conta. Se errar os três dardos, sua pontuação cai pela metade.",
+  "House rule: Bullseye (50) also scores in the Triple round. Outer Bull (25) only scores in the Bull round.": "Regra da casa: Centro (50) também pontua na rodada Triplo. O Bull externo (25) só pontua na rodada Bull.",
+  "Hits / turn": "Acertos / rodada",
+  "Target hits ÷ darts counted × 3. Each dart on 15–20 or Bull counts once, even on a closed target. Extended Double and Triple rows also count once. Misses and other numbers count zero.": "Acertos nos alvos ÷ dardos contados × 3. Cada dardo em 15–20 ou Bull conta uma vez, mesmo em um alvo fechado. As linhas Duplo e Triplo do modo estendido também contam uma vez. Erros e outros números contam zero."
 });
