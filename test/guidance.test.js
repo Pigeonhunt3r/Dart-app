@@ -43,7 +43,7 @@ test('extended Cricket guidance lists required Double and Triple targets above B
 
 test('closed Cricket targets lead to points instructions while behind',()=>{
  for(const mode of ['cricket','cutthroat']){
-  const game=make(mode,{cricketVariant:'extended'});
+  const game=make(mode,{cricketVariant:'extended',cricketWin:'points'});
   for(const key of [20,19,18,17,16,15,'double','triple',25])game.players[0].marks[key]=3;
   game.players[0].score=mode==='cricket'?0:40;game.players[1].score=mode==='cricket'?40:0;
   const guide=guidance(game);assert.match(guide.detail,/opponents still have open/);assert.doesNotMatch(guide.detail,/Double|Triple/);assert.match(guide.detail,/20/);
@@ -96,7 +96,7 @@ test('Bust and completed-game instructions replace normal targeting',()=>{
 
 test('Cricket guidance offers End turn when only non-scoring closing rows remain',()=>{
  for(const mode of ['cricket','cutthroat']){
-  const game=make(mode,{cricketVariant:'extended'});
+  const game=make(mode,{cricketVariant:'extended',cricketWin:'points'});
   for(const player of game.players)for(const n of [20,19,18,17,16,15,25])player.marks[n]=3;
   game.players[0].marks.double=3;game.players[0].marks.triple=3;
   game.players[mode==='cricket'?1:0].score=40;

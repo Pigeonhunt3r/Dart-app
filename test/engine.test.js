@@ -222,6 +222,53 @@ test('legacy Cricket saves still win with the original seven targets',()=>{
  assert.deepEqual(dart(legacy,25).winner,[0]);
 });
 
+test('Cricket immediately awards tied-score closures to any player position',()=>{
+ for(const cricketVariant of ['classic','extended'])for(const count of [2,8])for(let winner=0;winner<count;winner++){
+  let game=createGame('cricket',Array.from({length:count},(_,i)=>`Player ${i+1}`),{cricketVariant});
+  const route=cricketTargets(game).flatMap(n=>typeof n==='string'?Array.from({length:3},()=>[null,n==='double'?2:3,n]):n===25?[[25,2],[25,1]]:[[n,3]]);
+  for(let dart=0;dart<route.length;){
+   if(game.active!==winner){game=endTurn(throwDart(game,0));continue;}
+   for(let thrown=0;thrown<3&&dart<route.length;thrown++){
+    const before=structuredClone(game),hit=route[dart++],next=throwDart(game,...hit);
+    assert.deepEqual(game,before);
+    game=next;
+   }
+   if(game.winner===null)game=endTurn(game);
+  }
+  assert.deepEqual(game.winner,[winner]);assert.equal(game.active,winner);
+  assert.ok(cricketTargets(game).every(n=>game.players[winner].marks[n]===3));
+  assert.ok(game.players.every(player=>player.score===0));
+  assert.equal(throwDart(game,20),game);assert.equal(endTurn(game),game);
+ }
+});
+
+test('first-to-close Cricket wins immediately even behind on points for every player',()=>{
+ for(const cricketVariant of ['classic','extended'])for(let winner=0;winner<8;winner++){
+  let game=createGame('cricket',Array.from({length:8},(_,i)=>`Player ${i+1}`),{cricketVariant});
+  assert.equal(game.options.cricketWin,'close');game.active=winner;
+  game.players.forEach((player,index)=>{player.score=index===winner?0:100;});
+  game.players[winner].marks=Object.fromEntries(cricketTargets(game).map(n=>[n,3]));game.players[winner].marks[25]=2;
+  const before=structuredClone(game),won=throwDart(game,25);
+  assert.deepEqual(game,before);assert.deepEqual(won.winner,[winner]);assert.equal(won.active,winner);
+  assert.equal(endTurn(won),won);assert.equal(throwDart(won,20,3),won);
+ }
+});
+
+test('scored and legacy Cricket still require a point lead or tie to win',()=>{
+ for(const cricketVariant of ['classic','extended'])for(const legacy of [false,true]){
+  let game=createGame('cricket',['Alex','Bo'],{cricketVariant,cricketWin:'points'});game.active=1;
+  if(legacy)delete game.options.cricketWin;
+  game.players[0].score=20;game.players[1].marks=Object.fromEntries(cricketTargets(game).map(n=>[n,3]));game.players[1].marks[25]=2;
+  game=throwDart(game,25);assert.equal(game.winner,null);
+  const tied=structuredClone(game);tied.players[1].score=20;assert.deepEqual(throwDart(tied,0).winner,[1]);
+  const ahead=structuredClone(game);ahead.players[1].score=40;assert.deepEqual(throwDart(ahead,0).winner,[1]);
+  game=endTurn(game);game.players[0].marks=Object.fromEntries(cricketTargets(game).map(n=>[n,3]));game.players[0].marks[25]=2;
+  assert.deepEqual(throwDart(game,25).winner,[0]);
+ }
+ const cut=createGame('cutthroat',['Alex','Bo'],{cricketWin:'close'});
+ assert.equal(cut.options.cricketWin,undefined);
+});
+
 test('Cut-throat winner is detected when an opponent raises another player’s penalties',()=>{
  for(const cricketVariant of ['classic','extended']){
   const game=createGame('cutthroat',['Alex','Bo','Casey'],{cricketVariant});

@@ -704,6 +704,53 @@ try{
  }
 
  if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,`\nAndroid API ${api}: exact APK installation, same-key reinstall, real scoring and process-death persistence passed. For versionCode 4+, English/Danish Android app language passed; versions 4–9 also check the former native exit dialog. For versionCode 6+, named-player entry, rematch, cross-mode roster reuse and session ending passed. For versionCode 7+, the visible regular keypad, atomic repeated-tap triple entry and durable in-app language selection also passed. For versionCode 8+, top scores, mode guidance, accelerated Around with Double/Triple/Bull stages and extended Cricket category credit also passed. For versionCode 9+, calculator and numeric Done advance once, one undo restores the pre-calculator turn, the next player persists across process death and language changes, checkout help shows three legal alternatives, and the Around Double/Triple buttons complete their stages. For versionCode 10+, English/Danish themed exit dialogs, Cancel, Back dismissal, End game cancellation and confirmed Close app/relaunch preserve the saved match. For versionCode 11+, dark app/scoring surfaces, per-player X01/Count Up three-dart averages, exact hits, numeric visits, undo, process-death recovery, English/Danish formatting and close/relaunch persistence also passed. For versionCode 27+, a natural three-player Cut-throat game detects an opponent-turn winner and retains the result after session ending and process death. For versionCode 28+, Bullseye scores on Halve-it Double/Triple house rounds, and player-specific Cricket successful-dart averages survive process death and remain in match history.\n`);
+ if(versionCode>=29){
+  stage='Cricket second-player first-to-close win';
+  await click('#leave');await click('#confirm-accept');
+  const baseline=await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).matches.length');
+  await click('[data-mode="cricket"]');await typePlayers(['Alex','Bo']);
+  assert.equal(await cdp.evaluate("document.querySelector('#cricket-win-rule').value"),'close');
+  await click('.start-button');
+  const route=[[15,3],[16,3],[17,3],[18,3],[19,3],[20,3],['double',2],['double',2],['double',2],['triple',3],['triple',3],['triple',3],[25,2],[25,1]];
+  for(let dart=0;dart<route.length;dart+=3){
+   assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.active'),0);
+   if(dart===0){await hitDart(20,3);await hitDart(20);}
+   await click('#next');assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.active'),1);
+   const last=dart+3>=route.length;
+   if(last){
+    await click('#calculator');await click('#calculator-bullseye');await click('#calculator-bull');
+    assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.winner'),null,'A calculator draft must not prematurely save the result.');
+    await click('#calculator-done');
+   }else{
+    for(const [n,m] of route.slice(dart,dart+3)){
+     if(typeof n==='string'){await click(`[data-hit="${n}"]`);await click('#add-dart');}
+     else await hitDart(n,m);
+    }
+    await click('#next');
+   }
+  }
+  await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner'))"),'Player 2 must win immediately after closing all rows.');
+  const completed=await cdp.evaluate('JSON.parse(window.OcheGameStore.load())');
+  assert.equal(completed.game.active,1);assert.deepEqual(completed.game.winner,[1]);
+  assert.deepEqual(completed.game.players.map(player=>player.score),[20,0]);
+  assert.equal(completed.matches.length,baseline+1);assert.deepEqual(completed.matches.at(-1).winner,[1]);
+  assert.equal(completed.matches.at(-1).options.cricketWin,'close');
+  assert.match(await cdp.evaluate("document.querySelector('#winner-title').textContent"),/Bo wins/);
+  await writeFile(`${reportPrefix}-cricket-second-player.png`,execFileSync(adb,['-s',serial,'exec-out','screencap','-p'],{timeout:15000,maxBuffer:8*1024*1024}));
+  await click('#undo');assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).matches.length'),baseline);
+  await click('#calculator');await click('#calculator-bullseye');await click('#calculator-bull');await click('#calculator-done');
+  assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).matches.at(-1).id'),completed.game.matchId);
+  await click('#rematch');assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.options.cricketWin'),'close');
+  await click('#leave');await click('#confirm-accept');
+  const ended=await cdp.evaluate('window.OcheGameStore.load()');
+  closeWebView();android('shell','am','force-stop',packageName);launch();await connectWebView();
+  assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),ended);
+  await click('#match-history');assert.match(await cdp.evaluate("document.querySelector('.history-winner').textContent"),/Bo wins/);
+  assert.match(await cdp.evaluate("document.querySelector('.history-variant').textContent"),/First to close/);await click('#close-history');
+  assert.ok(!android('logcat','-d','-b','crash').includes(packageName),'Android recorded a crash during the second-player win checks.');
+  console.log('Native Cricket second-player win passed: real two-player game, first closure wins despite a lower score, calculator completion, correct history, Undo/replay, rematch rule and process-death persistence.');
+  if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,'\nVersionCode 29: player 2 wins a complete first-to-close Cricket match despite a lower point total, with calculator completion, correct history, Undo/replay, rematch rules and process-death persistence.\n');
+ }
  console.log('Native Android smoke passed: install, same-key reinstall, launch, 12-game UI, dartboard Done, undo, numeric score, repeated-tap exact dart entry and process-death persistence.');
 }catch(error){
  let web;
