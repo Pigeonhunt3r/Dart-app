@@ -3,6 +3,7 @@ import {mkdir,writeFile,appendFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {backgroundAnrPackage} from './emulator-focus.mjs';
 
 // This smoke test is deliberately limited to an isolated Android emulator.
 // It never uninstalls an app or clears its saved data.
@@ -135,10 +136,16 @@ function diagnostic(service,...args){
 async function prepareNativeBack(){
  // Renderer readiness does not imply the Android window has focus after locale recreation.
  let waitedForSystemUi=false,systemUiGuard;
+ const stoppedBackgroundApps=new Set(),backgroundGuards=[];
  await until(async()=>{
   const activities=diagnostic('activity','activities');
   const windows=diagnostic('window');
-  if(windows.includes('Application Not Responding: com.google.android.apps.nexuslauncher')){android('shell','am','force-stop','com.google.android.apps.nexuslauncher');return false;}
+  const blocker=backgroundAnrPackage(windows);
+  if(blocker&&!stoppedBackgroundApps.has(blocker)){
+   backgroundGuards.push({owner:blocker,pid:android('shell','pidof',packageName).trim(),saved:await cdp.evaluate('window.OcheGameStore.load()')});
+   android('shell','am','force-stop',blocker);stoppedBackgroundApps.add(blocker);
+   return false;
+  }
   if(!waitedForSystemUi&&windows.split('\n').some(line=>line.includes('mCurrentFocus')&&line.includes('Application Not Responding: com.android.systemui'))){
    // A cold isolated emulator's System UI can stall during locale recreation.
    // Choose its actual Wait button; never dismiss an ANR belonging to our app.
@@ -159,6 +166,11 @@ async function prepareNativeBack(){
   return activities.split('\n').some(line=>/ResumedActivity/.test(line)&&line.includes(packageName))
    &&windows.split('\n').some(line=>line.includes('mCurrentFocus')&&line.includes(packageName));
  },'App did not regain the native window focus before Back.');
+ for(const guard of backgroundGuards){
+  assert.equal(android('shell','pidof',packageName).trim(),guard.pid,'Background ANR recovery must not restart the app.');
+  assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),guard.saved,'Background ANR recovery must preserve the entire saved game.');
+  console.log(`Stopped the isolated emulator background ANR in ${guard.owner}; app process and saved game are unchanged.`);
+ }
  if(systemUiGuard){
   assert.equal(android('shell','pidof',packageName).trim(),systemUiGuard.pid,'Waiting for System UI must not restart the app.');
   assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),systemUiGuard.saved,'Waiting for System UI must keep the complete saved game.');
