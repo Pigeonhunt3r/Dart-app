@@ -1,22 +1,22 @@
 # Oche Club Preview downloads
 
-Use **Oche Club Preview 1.0.27** package:
+**Oche Club Preview 2 · 1.0.28**
 
-- [Download Android Preview APK](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.27-alpha.2/OcheClub-1.0.27-preview.apk)
-- [Download web ZIP](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.27-alpha.2/OcheClub-web.zip)
-- [Checksums](v1.0.27-alpha.2/SHA256SUMS.txt)
-- [Build identity and public signing-certificate fingerprint](v1.0.27-alpha.2/BUILD_INFO.json)
+- [Download Android Preview APK](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.28-alpha.1/OcheClub-1.0.28-preview.apk)
+- [Download web ZIP](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.28-alpha.1/OcheClub-web.zip)
+- [Checksums](v1.0.28-alpha.1/SHA256SUMS.txt)
+- [Build identity and public signing-certificate fingerprint](v1.0.28-alpha.1/BUILD_INFO.json)
 - [Test-release notes](../store/TEST_RELEASE.md)
 
-Preview uses `dk.pigeonarmy.ocheclub.preview`, a separate ID from the earlier app, and displays **Oche Club Preview** on Android. It can be installed alongside an older Oche Club copy without deleting its saved games. The two apps have separate local storage.
+**Oche Club Preview 2** installs alongside the original Preview. Existing saved games and match history are still available in the original app. Preview 2 starts with empty local storage and uses Android package ID `dk.pigeonarmy.ocheclub.preview2`.
 
-The earlier `v1.0.0-alpha.1` files are retained for reproducibility but are superseded. Its local and CI APKs had different signing certificates for the same app ID, so they cannot update one another. Use the new Preview download instead.
+Earlier downloads include [Oche Club Preview 1.0.27](v1.0.27-alpha.2/).
 
 The APK is a debug development build for personal testing. The versioned APK is the canonical download; the release workflow copies its exact bytes and checks its certificate, hashes and current app assets instead of publishing a fresh random-key CI build. Native installation, scoring and immediate process-death persistence checks on Android 15 and 16 must pass before an alpha release is published. Signing keys are never included in Git.
 
 The web ZIP needs HTTPS hosting before browser installation on Android or Safari → Add to Home Screen on iPhone. A native iPhone application is a later milestone.
 
-[GitHub test release](https://github.com/Pigeonhunt3r/Dart-app/releases/tag/v1.0.27-alpha.2) · [Build and native-install results](https://github.com/Pigeonhunt3r/Dart-app/actions)
+[GitHub test release](https://github.com/Pigeonhunt3r/Dart-app/releases/tag/v1.0.28-alpha.1) · [Build and native-install results](https://github.com/Pigeonhunt3r/Dart-app/actions)
 
 Version 1.0.2 added acknowledged Android disk saves so the latest score survives an abrupt process stop. The generic Samsung fresh-install error has not yet been reproduced on the user’s phone; no existing-install signature conflict is assumed.
 
@@ -74,3 +74,5 @@ Version 1.0.25 fixes a missed Cut-throat Cricket win: an opponent’s penalty hi
 Version 1.0.26 adds explicit Bull 25/Bullseye 50 choices in Halve-it, with Bull buttons above the calculator board. Bullseye scores on Double and, by default, the requested Triple house rule. Standard numbered-triples-only rules remain selectable; older unfinished Halve-it games adopt the house rule for future play. Cricket/Cut-throat now show successful target hits per three darts (0–3), not marks: T20 plus two misses is 1.00. Each target dart counts once, including selected Double/Triple rows and Bullseye. Counts persist in completed history and support Undo/reload. Start a new Cricket match to track this metric; old games/results without dart counts show —.
 
 Version 1.0.27 makes **First to close** the default Cricket win condition: any player who closes every required row wins immediately, even with fewer points. **Scored Cricket** remains selectable and also requires the highest or tied score. Classic/Extended targets and both input methods support the same rule. The heading, guide and history name the win condition; rematches retain it. Existing matches without this setting keep their original scored rule, and completed results are retained. Start a new match to use the new default.
+
+Version 1.0.28 records winning throws in Match history and lets the closest player to Bull start a multiplayer rematch or a new mode with the same players. It also improves recovery from damaged saves, keyboard hit selection, and offline cache isolation.

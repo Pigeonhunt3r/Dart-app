@@ -238,18 +238,24 @@ try{
  // These tests drive WebView through CDP; unlike physical touches this does not
  // reset Android's display idle timer. Keep this isolated emulator awake.
  android('shell','settings','put','system','screen_off_timeout','2147483647');
- // Reproduce an existing original app and prove Preview installs alongside it.
- const legacy=path.resolve('downloads/v1.0.0-alpha.1/OcheClub-1.0.0-debug.apk');
- if(packageName==='dk.pigeonarmy.ocheclub.preview'&&existsSync(legacy)){
-  assert.match(android('install','-r',legacy),/Success/);
-  assert.match(android('shell','pm','path','dk.pigeonarmy.ocheclub'),/package:/);
+ // Check that an earlier installed app survives install and reinstall.
+ const earlierApp={
+  'dk.pigeonarmy.ocheclub.preview':{id:'dk.pigeonarmy.ocheclub',apk:'downloads/v1.0.0-alpha.1/OcheClub-1.0.0-debug.apk'},
+  'dk.pigeonarmy.ocheclub.preview2':{id:'dk.pigeonarmy.ocheclub.preview',apk:'downloads/v1.0.27-alpha.2/OcheClub-1.0.27-preview.apk'}
+ }[packageName];
+ if(earlierApp){
+  assert.match(android('install','-r',path.resolve(earlierApp.apk)),/Success/);
+  assert.match(android('shell','pm','path',earlierApp.id),/package:/);
  }
  console.log(`Installing ${path.basename(apk)} as ${packageName}`);
  const installed=android('install','-r',apk);assert.match(installed,/Success/,'Android package installer rejected the APK.');
  assert.match(android('shell','pm','path',packageName),/package:/);
- if(packageName==='dk.pigeonarmy.ocheclub.preview'&&existsSync(legacy))assert.match(android('shell','pm','path','dk.pigeonarmy.ocheclub'),/package:/);
  // Exercise same-certificate updates too; failures retain adb's actual install reason.
  assert.match(android('install','-r',apk),/Success/);
+ if(earlierApp){
+  assert.match(android('shell','pm','path',earlierApp.id),/package:/);
+  console.log(`Verified coexistence with ${earlierApp.id}.`);
+ }
  console.log('APK installation and same-certificate reinstall passed.');
  stage='launch';android('logcat','-c');launch();await connectWebView();
  await until(()=>cdp.evaluate("document.querySelectorAll('.game-card').length===12"),'Android WebView did not render the 12 game cards.');

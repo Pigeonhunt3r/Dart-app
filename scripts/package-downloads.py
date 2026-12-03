@@ -12,7 +12,9 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
-EXPECTED_CERT = ROOT / 'android/preview-signing-cert.sha256'
+PREVIEW_APP_ID = 'dk.pigeonarmy.ocheclub.preview2'
+EXPECTED_CERT = ROOT / 'android/preview2-signing-cert.sha256'
+DEBUG_APK = ROOT / 'android/app/build/outputs/apk/debug/app-debug.apk'
 
 
 def digest(file):
@@ -56,7 +58,7 @@ def inspect_apk(apk):
     badging = subprocess.run([build_tool('aapt'), 'dump', 'badging', str(apk)],
                             check=True, text=True, capture_output=True).stdout
     package = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", badging, re.M)
-    if not package or package.group(1) != 'dk.pigeonarmy.ocheclub.preview':
+    if not package or package.group(1) != PREVIEW_APP_ID:
         raise RuntimeError('Only the isolated Preview application ID may be published as a test APK')
     with zipfile.ZipFile(apk) as zipped:
         if zipped.testzip():
@@ -103,11 +105,10 @@ def verify_snapshot(directory, tag):
     return metadata
 
 
-def create_snapshot(tag):
+def create_snapshot(tag, apk):
     destination = tag_directory(tag)
     if destination.exists():
         raise RuntimeError('Versioned snapshots are immutable. Choose a new release tag.')
-    apk = ROOT / 'android/app/build/outputs/apk/debug/app-debug.apk'
     info = inspect_apk(apk)
     version = json.loads((ROOT / 'package.json').read_text())['version']
     if not tag.startswith('v' + version + '-alpha.') or info['versionName'] != version + '-preview':
@@ -150,9 +151,12 @@ if __name__ == '__main__':
     group.add_argument('--create-snapshot')
     group.add_argument('--publish-snapshot')
     group.add_argument('--verify-snapshot')
+    parser.add_argument('--apk', type=Path, help='Use a signed APK when creating a snapshot')
     args = parser.parse_args()
+    if args.apk and not args.create_snapshot:
+        parser.error('--apk requires --create-snapshot')
     if args.create_snapshot:
-        create_snapshot(args.create_snapshot)
+        create_snapshot(args.create_snapshot, args.apk or DEBUG_APK)
     elif args.publish_snapshot:
         publish_snapshot(args.publish_snapshot)
     else:

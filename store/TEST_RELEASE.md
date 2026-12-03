@@ -1,17 +1,13 @@
-Oche Club Preview 1.0.27 — Cricket wins for the first player to close every row.
+# Oche Club Preview 2 · 1.0.28
 
-- **OcheClub-1.0.27-preview.apk**: signed Android Preview for Android 8.0+ with an updated Android System WebView.
-- **OcheClub-web.zip**: installable web app after HTTPS hosting, including iPhone Add to Home Screen. No native iPhone IPA is included.
-- **BUILD_INFO.json / SHA256SUMS.txt**: build identity, public signing-certificate fingerprint and checksums.
+**Install alongside your original Preview.** On Android this build appears as **Oche Club Preview 2**. Keep the original app installed to access its saved games and match history. Preview 2 starts with empty local storage.
 
-**Cricket:** New matches default to **First to close**. Whichever player closes every required row first wins immediately, regardless of points. Player 2 can win with 0 points while player 1 has 20. Extra points remain visible, but do not decide the winner under this house rule. Classic and Extended targets and both input methods use the same win condition.
+- **OcheClub-1.0.28-preview.apk** is the signed Android Preview for Android 8.0+ with an updated Android System WebView. The package ID is `dk.pigeonarmy.ocheclub.preview2` and the version code is **30**.
+- **OcheClub-web.zip** is the installable web app. Host it over HTTPS to install through an Android browser or Safari’s Add to Home Screen on iPhone.
+- **BUILD_INFO.json and SHA256SUMS.txt** identify the source, public signing certificate, and checksums.
 
-**Scored Cricket** remains selectable before a match and requires every row closed plus the highest or tied score. The selected rule appears in the heading, live guidance and completed history, and is retained by rematches and restarts. Existing matches without a stored win condition retain their original scored rule. **Start a new Cricket match to use the new default.** Completed history is preserved. Cut-throat keeps its lowest-penalty rule.
+Match history shows the winning throws when recorded, including an exact finishing double. A result decided at the end of the final round is marked as such. For multiplayer rematches and another mode with the same players, select who threw closest to Bull to start.
 
-Halve-it's Double/Bullseye and Triple house rule, successful-dart averages, 12 game modes, names, match history, six offline languages, checkout help, Undo and failed-save retry remain available. T20 plus two misses still averages 1.00 successful darts per turn, and each player's counters persist in history. Calculator hits remain drafts until Done.
+This build also improves recovery from damaged saves, keeps keyboard focus during repeated hit selection, and isolates the offline cache for each web app scope.
 
-The Preview ID is `dk.pigeonarmy.ocheclub.preview` (versionCode **29**). Earlier Previews update in place using the preserved Preview signing key. Signing keys are never included in Git. No ads, accounts, subscriptions, analytics or Android network permission.
-
-Publication requires the exact immutable APK to pass Android 15 and 16 installation, scoring, native-storage/process-death checks, match-history persistence, languages and the existing full-height Cricket/other game checks. The workflow publishes the tested bytes without rebuilding or re-signing them. Private repository downloads require a GitHub account with repository access.
-
-This is a development preview. Commercial signing, store submission, broader real-device testing and the later native iPhone app remain separate milestones.
+GitHub Actions verifies the exact signed APK on Android 15 and 16 before publishing the development prerelease.
