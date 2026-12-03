@@ -27,8 +27,10 @@ await names([' A ',specialName]);await page.locator('.start-button').click();
 assert.deepEqual(await page.locator('.player-name > b').allTextContents(),['A',specialName]);
 await winShanghai();
 for(const id of ['rematch','another-mode','end-session'])assert.equal(await page.locator(`#${id}`).count(),1);
+await page.locator('#rematch-starter').selectOption({label:'PLAYER 2 · '+specialName});
 await page.locator('#rematch').click();
 assert.equal(await page.locator('.active-player > strong').innerText(),'0');
+assert.equal(await page.locator('.active-player .player-name > b').innerText(),specialName);
 assert.deepEqual(await page.locator('.player-name > b').allTextContents(),['A',specialName]);
 assert.match(await page.locator('#pending-dart').innerText(),/—/);assert.equal(await page.locator('#add-dart').isDisabled(),true);
 assert.equal(await page.locator('#undo').isDisabled(),true);
@@ -41,9 +43,15 @@ await page.locator('#back-result').click();await page.locator('.winner').waitFor
 await page.locator('#another-mode').click();assert.equal(await page.evaluate(()=>window.ocheClubBack()),true);await page.locator('.winner').waitFor();
 await page.locator('#another-mode').click();await choose('cricket');
 assert.deepEqual(await fields().evaluateAll(inputs=>inputs.map(input=>input.value)),['A',specialName]);
+await fields().nth(1).fill('Updated');
+assert.equal(await page.locator('#setup-starter option').last().textContent(),'PLAYER 2 · Updated');
+await fields().nth(1).fill(specialName);
+await page.locator('#setup-starter').selectOption('1');
 await page.locator('.start-button').click();assert.deepEqual(await page.locator('.player-name > b').allTextContents(),['A',specialName]);
 let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('dartclub')));
 assert.equal(saved.game.mode,'cricket');assert.deepEqual(saved.history,[]);assert.equal(saved.game.winner,null);assert.ok(saved.game.players.every(player=>player.score===0));
+assert.equal(saved.game.active,1);
+await page.reload();assert.equal(await page.locator('.active-player .player-name > b').innerText(),specialName);
 await page.locator('#leave').click();await page.locator('#confirm-accept').click();await assertFresh();
 
 // Ending a completed game clears the active roster/result while retaining the archive.
@@ -53,6 +61,7 @@ await freshShanghai();await winShanghai();await page.locator('#end-session').cli
 await choose('shanghai');await page.locator('#remove-player').click();await names(['A']);await page.locator('.start-button').click();
 await winShanghai();await page.locator('#another-mode').click();await choose('killer');
 assert.deepEqual(await fields().evaluateAll(inputs=>inputs.map(input=>input.value)),['A']);
+assert.equal(await page.locator('#setup-starter').isVisible(),false);
 await page.locator('.start-button').click();assert.equal(await page.locator('.active-player').count(),0);assert.match(await page.locator('#form-error').innerText(),/at least two/i);
 await page.locator('#add-player').click();assert.equal(await fields().nth(1).inputValue(),'');await fields().nth(1).fill('B');await page.locator('.start-button').click();
 assert.deepEqual(await page.locator('.player-name > b').allTextContents(),['A','B']);await page.locator('#leave').click();await page.locator('#confirm-accept').click();

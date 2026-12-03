@@ -254,3 +254,11 @@ dialog{width:calc(100% - 32px);max-width:570px;max-height:calc(100dvh - 36px);pa
 .addition-keypad button[data-calc-key="C"]{grid-column:4;grid-row:1;font-size:18px;color:var(--muted);background:#2c3c55}.addition-keypad button[data-calc-key="⌫"]{grid-column:4;grid-row:2;font-size:18px;color:var(--muted);background:#2c3c55}
 .addition-keypad button[data-calc-key="0"]{grid-column:1 / span 3;grid-row:4}
 .addition-keypad button[data-calc-key="+"]{grid-column:4;grid-row:3 / span 2;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);font-size:36px}
+
+.starter-field{margin:18px 0;text-align:left}
+.winner .starter-field{max-width:380px;margin-inline:auto}
+.starter-field[hidden],#rematch-error:empty{display:none}
+.starter-field .input-hint{margin:6px 0}
+.starter-field select{width:100%;margin-top:5px}
+.history-finish{overflow-wrap:anywhere}
+.history-finish strong{display:block;color:var(--ink);margin-bottom:3px}

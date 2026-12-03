@@ -13,17 +13,19 @@ export const MODES=[
 {id:'elimination',name:t('Elimination'),tag:t("Race to 301"),icon:'⊘',description:t("Reach 301 and reset your opponents’ scores."),rules:t("Build your score from 0 to exactly 301. After each dart, reset any opponent whose score matches your new score to 0. Going over 301 busts the whole turn: your score and every affected opponent’s score return to their values at the start of the turn. The first to reach 301 wins.")},
 {id:'golf',name:t('Golf'),tag:t("9 holes"),icon:'⚑',description:t("The fewest strokes over nine holes wins."),rules:t("Holes 1 through 9 use the hole number as their target. A double costs 1 stroke, a triple 2, a single 3 and a miss 5. Your LAST dart determines the hole’s score. Stop your turn early to keep a good result. The fewest strokes after nine holes wins.")}
 ];
-export function createGame(mode,names,options={}){
+export function createGame(mode,names,options={},starter=0){
  if(!MODES.some(m=>m.id===mode))throw Error(t("Unknown game"));
  if(!Array.isArray(names)||names.length<1||names.length>8)throw Error(t("Choose 1–8 players"));
  if(['killer','elimination','cutthroat'].includes(mode)&&names.length<2)throw Error(t("This game needs at least two players"));
  const playerNames=Array.from(names,name=>typeof name==='string'?name.trim():'');
  if(playerNames.some(name=>!name))throw Error(t('Enter a name for every player (at least one non-space character).'));
  if(playerNames.some(name=>name.length>24))throw Error(t('Player names must be 24 characters or fewer.'));
+ if(!Number.isInteger(starter)||starter<0||starter>=playerNames.length)throw Error(t('Choose who throws first.'));
  const start=[301,501,701,1001].includes(Number(options.start))?Number(options.start):501;
- return {mode,options:{start,doubleOut:options.doubleOut!==false,...(mode==='around'?{aroundVariant:options.aroundVariant==='classic'?'classic':'extended'}:{}),...(['cricket','cutthroat'].includes(mode)?{cricketVariant:options.cricketVariant==='classic'?'classic':'extended'}:{}),...(mode==='cricket'?{cricketWin:options.cricketWin==='points'?'points':'close'}:{}),...(mode==='halve'?{bullseyeOnTriple:options.bullseyeOnTriple!==false}:{})},players:playerNames.map((name,i)=>({name,score:mode==='x01'?start:mode==='halve'?40:0,marks:{},progress:1,lives:3,killer:false,target:i+1,...(['x01','countup'].includes(mode)?{scoringStats:{points:0,darts:0}}:{}),...(['cricket','cutthroat'].includes(mode)?{hitStats:{hits:0,darts:0}}:{})})),active:0,round:1,darts:[],winner:null,message:'',turnStart:null};
+ return {mode,options:{start,doubleOut:options.doubleOut!==false,...(mode==='around'?{aroundVariant:options.aroundVariant==='classic'?'classic':'extended'}:{}),...(['cricket','cutthroat'].includes(mode)?{cricketVariant:options.cricketVariant==='classic'?'classic':'extended'}:{}),...(mode==='cricket'?{cricketWin:options.cricketWin==='points'?'points':'close'}:{}),...(mode==='halve'?{bullseyeOnTriple:options.bullseyeOnTriple!==false}:{})},players:playerNames.map((name,i)=>({name,score:mode==='x01'?start:mode==='halve'?40:0,marks:{},progress:1,lives:3,killer:false,target:i+1,...(['x01','countup'].includes(mode)?{scoringStats:{points:0,darts:0}}:{}),...(['cricket','cutthroat'].includes(mode)?{hitStats:{hits:0,darts:0}}:{})})),starter,active:starter,round:1,darts:[],winner:null,message:'',turnStart:null};
 }
 export const points=d=>d.anyRing?0:d.n*d.m;
+export const ROUND_LIMITS=Object.freeze({shanghai:7,halve:9,countup:8,baseball:9,golf:9});
 const hasScoringStats=player=>Number.isInteger(player?.scoringStats?.points)&&player.scoringStats.points>=0&&Number.isInteger(player.scoringStats.darts)&&player.scoringStats.darts>=0;
 /** Three-dart average for tracked games. Older saves have no reliable dart count. */
 export function scoreAverage(game,playerIndex=game.active){
@@ -63,7 +65,11 @@ export function gameMessage(state){
  if(state.message?.startsWith('Bust!')||state.darts?.some(dart=>dart.bust))return t('Bust! Points from this turn are cancelled.');
  return state.message||'';
 }
-function finish(g,indices){g.winner=indices;g.message=gameMessage(g);}
+function finish(g,indices,finishDetail={kind:'darts',player:g.active,darts:structuredClone(g.darts)}){
+ g.winner=indices;
+ g.winningFinish=finishDetail;
+ g.message=gameMessage(g);
+}
 function evaluateCricket(g){
  const targets=cricketTargets(g);
  const winners=g.players.map((player,index)=>targets.every(n=>(player.marks[n]||0)>=3)&&(isClosingCricket(g)||g.players.every(other=>g.mode==='cricket'?player.score>=other.score:player.score<=other.score))?index:-1).filter(index=>index>=0);
@@ -122,10 +128,20 @@ export function endTurn(state){
  if(g.mode==='halve'){const hits=g.darts.filter(d=>halveHit(g,d));p.score=hits.length?p.score+hits.reduce((s,d)=>s+points(d),0):Math.floor(p.score/2);}
  if(['cricket','cutthroat'].includes(g.mode))addHitStats(p,0,Math.max(0,3-g.darts.length));
  if(g.mode==='golf'){const d=g.darts.at(-1);p.score+=d.n===g.round?({1:3,2:1,3:2}[d.m]):5;}
- const limits={shanghai:7,halve:9,countup:8,baseball:9,golf:9};
- let next=g.active;do{next=(next+1)%g.players.length;}while(g.mode==='killer'&&g.players[next].lives===0);
- if(next<=g.active){if(limits[g.mode]&&g.round===limits[g.mode]){const scores=g.players.map(q=>q.score),best=g.mode==='golf'?Math.min(...scores):Math.max(...scores);finish(g,scores.map((v,i)=>v===best?i:-1).filter(i=>i>=0));return g;}g.round++;}
- g.active=next;g.darts=[];g.turnStart=null;g.message='';return g;
+ const starter=g.starter??0;
+ const order=[starter,...Array.from(g.players.keys()).filter(index=>index!==starter)];
+ const current=order.indexOf(g.active);
+ let next=current;
+ do{next=(next+1)%order.length;}while(g.mode==='killer'&&g.players[order[next]].lives===0);
+ if(next<=current){
+  if(g.round===ROUND_LIMITS[g.mode]){
+   const scores=g.players.map(player=>player.score),best=g.mode==='golf'?Math.min(...scores):Math.max(...scores);
+   finish(g,scores.flatMap((score,index)=>score===best?[index]:[]),{kind:'round'});
+   return g;
+  }
+  g.round++;
+ }
+ g.active=order[next];g.darts=[];g.turnStart=null;g.message='';return g;
 }
 /** Confirm one X01 visit, including a partial board entry, as a single saved action. */
 export function completeVisit(state){
@@ -222,13 +238,14 @@ export function recordTotal(state,total,finalHit='',dartsUsed=3){
  if(remaining<0||(g.options.doubleOut&&remaining===1))return bustTurn(g);
  if(remaining===0){
   if(g.options.doubleOut){
-   if(!['double','bullseye','other'].includes(finalHit))throw Error(t("Choose what the final dart hit."));
-   const finishes=finalHit==='bullseye'?[50]:finalHit==='double'?Array.from({length:20},(_,i)=>(i+1)*2):[];
+   const exactDouble=/^D([1-9]|1\d|20)$/.exec(finalHit);
+   if(!exactDouble&&!['double','bullseye','other'].includes(finalHit))throw Error(t("Choose what the final dart hit."));
+   const finishes=exactDouble?[Number(exactDouble[1])*2]:finalHit==='bullseye'?[50]:finalHit==='double'?Array.from({length:20},(_,i)=>(i+1)*2):[];
    if(!finishes.some(value=>SETUP_TOTALS.has(total-value)))return bustTurn(g);
    if(!finishes.some(value=>TOTALS_BY_DARTS[dartsUsed-1].has(total-value)))throw Error(t('That checkout is not possible with the selected dart count.'));
   }else if(!TOTALS_BY_DARTS[dartsUsed].has(total))throw Error(t('That checkout is not possible with the selected dart count.'));
  }
  p.score=remaining;addScoringStats(p,total,dartsUsed);
- if(remaining===0)finish(g,[g.active]);
+ if(remaining===0)finish(g,[g.active],{kind:'total',player:g.active,total,dartsUsed,...(g.options.doubleOut?{finalHit}:{})});
  return g;
 }

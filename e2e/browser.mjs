@@ -42,8 +42,10 @@ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dartclub')
 await page.locator('#undo').click();assert.equal(await page.locator('.active-player > strong').innerText(),'501');
 await page.locator('#hits-tab').click();
 const originalSave=await page.evaluate(()=>localStorage.getItem('dartclub'));
+await page.locator('[data-hit="20"]').focus();
 for(const label of [/20/,/D20/,/T20/]){
- await page.locator('[data-hit="20"]').click();assert.match(await page.locator('#pending-dart').innerText(),label);
+ await page.keyboard.press('Enter');assert.match(await page.locator('#pending-dart').innerText(),label);
+ assert.equal(await page.locator('[data-hit="20"]').evaluate(button=>button===document.activeElement),true);
  assert.equal(await page.locator('.active-player > strong').innerText(),'501');
  assert.equal(await page.evaluate(()=>localStorage.getItem('dartclub')),originalSave);
 }
@@ -60,7 +62,13 @@ await page.locator('[data-hit="20"]').click();await page.locator('[data-hit="20"
 assert.match(await page.locator('#pending-dart').innerText(),/19/);assert.equal(await page.locator('.active-player > strong').innerText(),'501');
 await page.locator('#score-tab').click();assert.equal(await page.locator('.active-player > strong').innerText(),'501');await page.locator('#hits-tab').click();assert.equal(await page.locator('#pending-dart').innerText(),'19');
 await page.reload();assert.equal(await page.locator('.active-player > strong').innerText(),'501');
-await page.locator('#calculator').click();await page.locator('[data-board-n="20"][data-board-m="2"]').click();await page.locator('#close-calculator').click();
+await page.locator('#calculator').click();
+const boardDouble=page.locator('[data-board-n="20"][data-board-m="2"]');
+await boardDouble.focus();
+await page.keyboard.press('Enter');await page.keyboard.press('Enter');
+assert.equal(await page.locator('#calculator-total').innerText(),'80');
+assert.equal(await boardDouble.evaluate(field=>field===document.activeElement),true);
+await page.locator('#close-calculator').click();
 assert.equal(await page.locator('.active-player > strong').innerText(),'501');
 await page.evaluate(()=>localStorage.clear());await page.reload();
 await page.locator('[data-mode=x01]').click();

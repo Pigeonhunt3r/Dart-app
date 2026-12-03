@@ -117,6 +117,8 @@ From 1.0.4, a failed save leaves the score, undo state or deletion unchanged and
 
 Every fresh game setup starts with blank name fields. Each player must enter 1–24 characters, with at least one non-space character; surrounding whitespace is trimmed. Rematch preserves the same names, mode and settings while resetting scores and undo. After a win or shared win, choose Rematch, Another mode with the same players, or End session. Continuing shows the named group and pre-fills the next setup; names stay editable, and games that require two players explain when another person must be added. Completed results are saved in Match history. End session clears the active game and undo stack, so the next fresh setup is blank; earlier results and their player names remain in history until deleted.
 
+For a multiplayer rematch or a new mode with the same players, each player can throw once at Bull. Select the closest player to start. The rest of the roster follows in its existing order. Choose **Use player order** to start with Player 1.
+
 ## Interface refresh (Preview 1.0.6)
 
 The scoring interface uses cool light surfaces, slate text, a blue accent, larger active-player scores and touch-sized controls. A visible numeric keypad, a real dartboard calculator button and repeated-tap field entry replace the previous multiplier selector. Player setup, rematches, continuing with the same group, rulebooks, offline scoring and acknowledged local saves remain available.
@@ -216,6 +218,8 @@ The history button in the header opens the latest 200 completed matches, newest 
 Completion and its archive entry use one acknowledged save. Rematches, another mode and End session retain earlier results; repeated reloads do not duplicate them. Undoing a winning action retracts only that result. An older active game keeps playing; the one completed result still available in an old save is imported once with Date unavailable, since its original finish time was never tracked. Older games that were already discarded cannot be recovered.
 
 Match history → Clear match history deletes completed results after confirmation while preserving the current game and pending input. About → Delete all saved data also removes the current game, names and Undo. Deletion survives reload and failed writes remain retryable. History stays in the same native/browser storage snapshot as the game, without separate accounts, network calls or sync.
+
+New results include the throws that ended the game, or identify a result decided at the end of the final round. Numeric X01 checkouts save the entered score and dart count. For double-out, select the exact double or Bullseye when known. Earlier results show when finish details are unavailable.
 
 
 ## Cricket win conditions (Preview 1.0.27)

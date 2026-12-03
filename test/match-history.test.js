@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,throwDart,endTurn,scoreAverage,hitAverage,cricketTargets} from '../src/engine.js';
+import {createGame,throwDart,throwAroundRing,endTurn,recordTotal,scoreAverage,hitAverage,cricketTargets} from '../src/engine.js';
 import {MAX_MATCHES,readMatchHistory,prepareMatchState} from '../src/match-history.js';
 
 const now=()=> '2026-10-31T12:34:56.000Z';
@@ -15,6 +15,7 @@ test('a natural finish records names, winner, rules, final scores and date as an
  assert.equal(saved.game.historyRecorded,true);assert.equal(final.historyRecorded,undefined);
  assert.equal(saved.matches.length,1);assert.equal(saved.matches[0].completedAt,now());
  assert.deepEqual(saved.matches[0].winner,[0]);assert.deepEqual(saved.matches[0].players.map(p=>p.name),['Ana <3>','Bø']);
+ assert.deepEqual(saved.matches[0].winningFinish,{kind:'darts',player:0,darts:[{n:1,m:1},{n:1,m:2},{n:1,m:3}]});
  assert.deepEqual(saved.matches[0].players.map(p=>p.score),[6,0]);assert.deepEqual(saved.matches[0].options,final.options);
  final.players[0].name='Changed';final.options.doubleOut=false;final.players[0].marks[20]=3;
  assert.equal(saved.matches[0].players[0].name,'Ana <3>');assert.equal(saved.matches[0].options.doubleOut,true);
@@ -47,8 +48,52 @@ test('a Cut-throat win during an opponent’s turn is archived once and Undo ret
  assert.equal(saved.matches.length,1);assert.deepEqual(saved.matches[0].winner,[0]);
  assert.deepEqual(saved.matches[0].players.map(player=>player.score),[20,45,30]);
  const records=readMatchHistory(JSON.parse(JSON.stringify(saved.matches)));
+ assert.deepEqual(records[0].winningFinish,{kind:'darts',player:2,darts:[{n:15,m:3}]});
  assert.equal(prepareMatchState(records,null,saved.game,{now}).matches.length,1);
  assert.equal(prepareMatchState(records,saved.game,game,{now}).matches.length,0);
+});
+
+test('numeric checkouts preserve the recorded total, count and known final field without inventing a route',()=>{
+ const game=createGame('x01',['A']);
+ game.players[0].score=121;
+ const checkout=recordTotal(game,121,'D20',3);
+ const [record]=readMatchHistory(prepareMatchState([],game,checkout,{now}).matches);
+ assert.deepEqual(record.winningFinish,{kind:'total',player:0,total:121,dartsUsed:3,finalHit:'D20'});
+ assert.throws(()=>recordTotal(game,121,'D20',2),/selected dart count/);
+ game.players[0].score=50;
+ assert.equal(recordTotal(game,50,'bullseye',1).winningFinish.finalHit,'bullseye');
+ game.options.doubleOut=false;
+ assert.deepEqual(recordTotal(game,50,'',1).winningFinish,{kind:'total',player:0,total:50,dartsUsed:1});
+});
+
+test('an Around finish preserves unknown ring fields and the actual final Bull hit',()=>{
+ const game=createGame('around',['A']);
+ game.players[0].progress=21;
+ const final=throwDart(throwAroundRing(throwAroundRing(game,2),3),25,2);
+ const [record]=readMatchHistory(prepareMatchState([],game,final,{now}).matches);
+ assert.deepEqual(record.winningFinish.darts,[{n:1,m:2,anyRing:'double'},{n:1,m:3,anyRing:'triple'},{n:25,m:2}]);
+});
+
+test('a later starter gets a full visit in every round and a tied result has no winning dart',()=>{
+ let game=createGame('countup',['A','B','C'],{},1);
+ assert.deepEqual(game.players.map(player=>player.name),['A','B','C']);
+ for(let round=1;round<=8;round++){
+  for(const index of [1,0,2]){
+   assert.equal(game.round,round);
+   assert.equal(game.active,index);
+   assert.equal(game.winner,null);
+   game=endTurn(recordTotal(game,0));
+  }
+ }
+ const [record]=readMatchHistory(prepareMatchState([],null,game,{now}).matches);
+ assert.deepEqual(record.winner,[0,1,2]);
+ assert.deepEqual(record.winningFinish,{kind:'round'});
+});
+
+test('absent or damaged winning finish details leave older match results readable',()=>{
+ const [record]=prepareMatchState([],null,shanghai(),{now}).matches;
+ assert.equal(readMatchHistory([{...record,winningFinish:undefined}])[0].winningFinish,undefined);
+ assert.equal(readMatchHistory([{...record,winningFinish:{kind:'darts',player:99,darts:[]}}])[0].winningFinish,undefined);
 });
 
 test('X01 and Count Up history keeps actual dart counts for averages, including legacy unknown averages',()=>{

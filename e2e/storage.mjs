@@ -56,5 +56,26 @@ assert.deepEqual(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('nati
 await page.locator('#back-result').click();assert.match(await page.locator('.winner').innerText(),/Player 1 wins!/);
 await fail(false);await page.locator('#end-session').click();assert.equal(await page.locator('.game-card').count(),12);
 await page.reload();await page.locator('.game-card').first().waitFor();assert.equal(await page.locator('.game-card').count(),12);
-console.log('Storage UI checks passed: failed start/score/undo/deletion preserve state, retry succeeds, deletion survives reload, a long game retains bounded undo and failed session ending preserves its roster.');
+
+// A damaged live score and Undo entry cannot replace a usable snapshot or erase the match archive.
+await page.locator('[data-mode=x01]').click();await startGame();
+await throwHit(page,20);await throwHit(page,19);
+const damaged=await page.evaluate(()=>{
+ const save=JSON.parse(sessionStorage.getItem('native-game'));
+ save.game.players[0].score='<em>bad saved score</em>';
+ save.history.splice(1,0,{...save.history[0],active:99});
+ const serialized=JSON.stringify(save);
+ sessionStorage.setItem('native-game',serialized);
+ return serialized;
+});
+await page.reload();
+assert.equal(await page.locator('.active-player > strong').innerText(),'481');
+assert.equal(await page.locator('.active-player em').count(),0);
+assert.match(await page.locator('.storage-warning').innerText(),/could not be recovered/);
+assert.equal(await page.evaluate(()=>sessionStorage.getItem('native-game')),damaged);
+await page.locator('#undo').click();
+assert.equal(await page.locator('.active-player > strong').innerText(),'501');
+await page.locator('#match-history').click();
+assert.equal(await page.locator('.history-card').count(),1);
+console.log('Storage UI checks passed: failed saves stay retryable, deletion survives reload, Undo remains bounded, and damaged state recovers without discarding the archive.');
 await browser.close();

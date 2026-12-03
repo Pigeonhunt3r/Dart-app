@@ -34,6 +34,7 @@ await fail(false);await page.locator('#add-dart').click();await page.locator('.w
 let archive=(await saved()).matches;assert.equal(archive.length,1);const firstId=archive[0].id;
 await openHistory();await page.locator('.history-card summary').click();
 assert.match(await page.locator('.history-results').innerText(),/Ana <3> & Bø/);assert.equal(await page.locator('.history-results tbody tr').count(),2);
+assert.match(await page.locator('.history-finish').innerText(),/Ana <3> & Bø threw 1 → D1 → T1/);
 assert.equal(await page.locator('.history-player-winner').count(),1);assert.equal(await page.locator('.history-card img').count(),0);
 await page.locator('#history-search').fill('BØ');assert.equal(await page.locator('.history-card').count(),1);
 await page.locator('#history-search').fill('no such player');assert.match(await page.locator('.history-empty').innerText(),/No matches found/);
@@ -41,20 +42,26 @@ await page.locator('#close-history').click();await page.reload();await page.loca
 assert.equal((await saved()).matches.length,1);
 await page.locator('#undo').click();assert.equal((await saved()).matches.length,0);
 await throwHit(page,1,3);assert.equal((await saved()).matches.length,1);assert.equal((await saved()).matches[0].id,firstId);
-await page.locator('#rematch').click();await winShanghai();
+await page.locator('#rematch-starter').selectOption('1');await fail(true);await page.locator('#rematch').click();
+assert.match(await page.locator('#rematch-error').innerText(),/could not be saved/);
+assert.equal(await page.locator('#rematch-starter').inputValue(),'1');
+assert.equal((await saved()).matches.length,1);
+await fail(false);await page.locator('#rematch').click();await winShanghai();
 archive=(await saved()).matches;assert.equal(archive.length,2);assert.notEqual(archive[1].id,firstId);
+assert.deepEqual(archive[1].winner,[1]);
 
 // A calculator checkout in another mode retains the earlier matches and exact average.
 await page.locator('#another-mode').click();await page.locator('[data-mode=x01]').click();await page.locator('#start').selectOption('301');await page.locator('.start-button').click();
 await enterScore(page,180);await enterScore(page,0);
 await page.locator('#calculator').click();await page.locator('#total-tab').click();
 for(const digit of ['1','2','1'])await page.locator(`[data-digit="${digit}"]`).click();
-await page.locator('#finish-choice').selectOption('double');await page.locator('#finish-darts').selectOption('3');await page.locator('#calculator-done').click();
+await page.locator('#finish-choice').selectOption('D20');await page.locator('#finish-darts').selectOption('3');await page.locator('#calculator-done').click();
 await page.locator('.winner').waitFor();archive=(await saved()).matches;assert.equal(archive.length,3);
 assert.deepEqual(archive[2].players[0].scoringStats,{points:301,darts:6});
 await openHistory();await page.locator('.history-card summary').first().click();
 assert.match(await page.locator('.history-variant').first().innerText(),/301.*Double out/);
 assert.match(await page.locator('.history-results').first().innerText(),/150\.50/);
+assert.match(await page.locator('.history-finish').first().innerText(),/scored 121 in 3 darts · Final dart: D20/);
 const fixture=await saved();
 await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/match-history-mobile.png'});
 
@@ -84,6 +91,7 @@ await start('countup',['Alex','Bo']);
 for(let visit=0;visit<16;visit++){await enterScore(page,0);await finishVisit(page);}
 await page.locator('.winner').waitFor();assert.deepEqual((await saved()).matches[0].winner,[0,1]);
 await openHistory();await page.locator('.history-card summary').click();assert.equal(await page.locator('.history-player-winner').count(),2);
+assert.match(await page.locator('.history-finish').innerText(),/end of the final round/);
 assert.equal(await page.locator('.history-results tbody td').filter({hasText:'0.00'}).count(),2);
 await page.locator('#close-history').click();
 await page.locator('#about').click();await page.locator('#clear-data').click();await page.locator('#confirm-accept').click();
@@ -98,6 +106,7 @@ for(const {code} of LANGUAGES){
  assert.equal(await localized.locator('#history-title').innerText(),translate('Match history',code));
  await localized.locator('.history-card summary').first().click();
  assert.ok((await localized.locator('.history-winner').first().innerText()).includes('Ana <3> & Bø'));
+ assert.ok((await localized.locator('.history-finish').first().innerText()).startsWith(translate('Winning finish',code)));
  assert.match(await localized.locator('.history-results').first().innerText(),/150[.,]50/);
  for(const width of [320,390,1440]){
   await localized.setViewportSize({width,height:844});
