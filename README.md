@@ -1,79 +1,79 @@
 # Oche Club
 
-[Download Android-testappen og webversionen](downloads/README.md) · [Automatiske builds](https://github.com/Pigeonhunt3r/Dart-app/actions)
+[Download the Android Preview and web app](downloads/README.md) · [Automated builds](https://github.com/Pigeonhunt3r/Dart-app/actions)
 
-Offline darts scorekeeper for Android and an installable web version, for 1–8 players. English is the fallback; Danish, German, Spanish, French and Brazilian Portuguese follow the device’s primary language. Android 13+ also supports the system’s per-app language setting. Ingen konto, database eller eksterne JavaScript-afhængigheder. Aktuelle spil, fortryd-historik og de seneste 200 afsluttede kampe gemmes automatisk lokalt: med bekræftede disk-skrivninger på Android og localStorage i webversionen.
+An offline darts scorekeeper for 1–8 players, available as an Android app and an installable web app. The app follows the device’s primary language when supported and falls back to English. It supports English, Danish, German, Spanish, French and Brazilian Portuguese. Android 13+ also supports the system’s per-app language setting. You can play without an account, database or external JavaScript dependencies. The current game, undo history and latest 200 completed matches are saved automatically on the device. Android confirms each disk write, and the web app uses localStorage.
 
-## Kør lokalt
+## Run locally
 
-Kræver Node.js 22 eller nyere.
+Requires Node.js 22 or later.
 
 ```sh
 npm ci --ignore-scripts
 npm start
 ```
 
-Serveren lytter på port 3000 på alle netværksinterfaces. Brug `PORT` for en anden port. Åbn appen via din udviklingsplatforms normale portadgang. Serveren har en eksplicit liste over offentlige filer og eksponerer ikke Git-metadata eller projektets øvrige filer.
+The server listens on port 3000 on all network interfaces. Set `PORT` to use a different port, and open the app through your development platform’s port access. The server serves only the files on its public allowlist. Git metadata and other project files stay private.
 
 ```sh
 npm run check
 npm test
 ```
 
-## Spil
+## Games
 
-- X01: 301, 501, 701 og 1001; double-out eller straight-out. Bust annullerer hele turen. Flere live lukkemuligheder viser single, double, triple og bull med de tilbageværende pile.
-- Cricket og Cut-throat Cricket: Udvidet variant med 15–20, Double, Triple og Bull; klassisk variant uden de ekstra rækker kan vælges. Lukninger, point og strafpoint følger den valgte variant.
-- Jorden rundt: Udvidet variant med spring på 1/2/3 tal ved single/double/triple, derefter nummereret Double, nummereret Triple og Bull. Klassisk 1–20 og Bull kan vælges.
-- Double-runden: D1–D20.
-- Shanghai: syv runder, øjeblikkelig sejr ved single + double + triple.
-- Halve-it: ni mål, start på 40, halvering ved ingen træffere.
-- Count Up: otte ture.
-- Baseball: ni innings.
-- Killer: tildelte numre, tre liv, egen double aktiverer killer-status.
-- Elimination: præcis 301, nulstilling ved samme score.
-- Golf: ni huller, sidste pil bestemmer resultatet, tidligt stop muligt.
+- **X01.** Play 301, 501, 701 or 1001 with double-out or straight-out. A bust cancels the whole turn. Live checkout suggestions show singles, doubles, triples and Bull combinations that fit the darts left.
+- **Cricket and Cut-throat Cricket.** Extended play adds Double and Triple to 15–20 and Bull. Classic play is also available. Closures, scoring and penalties follow the selected rules.
+- **Around the World.** In Extended play, singles, doubles and triples advance one, two or three targets, followed by a numbered Double, a numbered Triple and Bull. Classic play uses 1–20 and Bull.
+- **Around the Doubles.** Hit D1 through D20 in order.
+- **Shanghai.** Play seven rounds or win immediately with a single, double and triple on the round’s target.
+- **Halve-it.** Start at 40 and play nine targets. Missing a target with all three darts halves your score.
+- **Count Up.** Play eight turns.
+- **Baseball.** Play nine innings.
+- **Killer.** Each player gets a number and three lives. Hit your own double to become a Killer.
+- **Elimination.** Reach exactly 301. Landing on another player’s score resets that player to zero.
+- **Golf.** Play nine holes. The last dart determines the score for the hole, and you can end your turn early.
 
-Lokale dartregler varierer. Appens regelguide beskriver præcis de implementerede varianter. Det er ikke en udtømmende liste over alle dartspil. X01-lukkeveje er gyldige alternative kombinationer, hvor nogle bruger færre pile end andre; spillere kan foretrække andre kombinationer.
+Local darts rules vary. The in-app rulebook explains the variants available in Oche Club. X01 checkout suggestions list valid combinations with the darts left. Some routes use fewer darts, and players may prefer other valid combinations.
 
-Der er ingen online multiplayer eller synkronisering mellem enheder. Spillere deler samme enhed. Skrifttyperne Barlow Condensed og DM Sans leveres lokalt under SIL Open Font License; licenser ligger i `src/fonts/`. Appen laver ingen eksterne netværkskald.
+Players share one device and their data stays on that device. The app runs offline using bundled assets. Barlow Condensed and DM Sans are distributed under the SIL Open Font License, with license files in `src/fonts/`.
 
-## Struktur
+## Project structure
 
-`src/engine.js` indeholder spilleregler og checkout-beregning som rene funktioner. `src/guidance.js` forklarer næste mål og handling ud fra den aktuelle spilstilling. `src/app.js` styrer brugerflade og lokal lagring. `server.js` leverer de statiske filer uden frameworks. `test/engine.test.js` tester spilforløb, sejre, bust og lukkeveje.
+`src/engine.js` contains pure functions for game rules and checkout calculations. `src/guidance.js` explains the next target and action based on the current match. `src/app.js` manages the interface and local storage. `server.js` serves the static files directly. `test/engine.test.js` covers game progression, wins, busts and checkout routes.
 
 
-## Android og salg
+## Android builds and distribution
 
-**Oche Club** sælges som én betalt download uden reklamer, konti, abonnementer eller køb i appen. Android-projektet i `android/` pakker hele spillet lokalt med AndroidX WebViewAssetLoader; det kræver ingen Internet-tilladelse eller appserver. Brug en opdateret Android System WebView.
+The Play Store plan for **Oche Club** is a one-time paid download without ads, accounts, subscriptions or in-app purchases. The project in `android/` bundles the full game using AndroidX WebViewAssetLoader and runs offline without an app server or Internet permission. Use an up-to-date Android System WebView.
 
 ```sh
 ./scripts/android.sh assembleDebug lintDebug bundleRelease assembleRelease
 ```
 
-Det kræver fuld JDK 17/21 (ikke kun JRE), SDK 36 og Build Tools 35.0.0. Cloudværktøjer og caches ligger uden for checkout. Gradle-wrapperen er versionslåst med SHA-256. Debug-APK kan installeres direkte til test; release-APK/AAB kræver din egen signeringsopsætning før udgivelse.
+Building requires a full JDK 17 or 21 installation, Android SDK 36 and Build Tools 35.0.0. Cloud tools and caches live outside the checkout. The Gradle wrapper is pinned and verified with SHA-256. Install the debug APK directly for testing. Set up publisher signing before distributing a release APK or Android App Bundle.
 
-Se [Play Store-vejledningen](store/PLAY_STORE.md), [distribution på Android og iPhone](store/DISTRIBUTION.md) og [privatlivspolitikken](PRIVACY.md). Play-udgivelse, signering med udgiverens nøgle og test på rigtige Android-enheder er separate trin. Ingen release-nøgler er oprettet eller lagt i Git.
+Play Store publication, publisher signing and testing on physical Android devices are separate steps. Production signing keys belong outside Git. See the [Play Store guide](store/PLAY_STORE.md), [Android and iPhone distribution guide](store/DISTRIBUTION.md) and [privacy policy](PRIVACY.md).
 
-## Uden appbutikker og senere iPhone-app
+## Direct installs and planned iOS support
 
-`npm run build:web` eksporterer en selvstændig PWA til `dist/`. Host den på HTTPS, og installér fra browseren på Android eller via Safari → Del → Føj til hjemmeskærm på iPhone. Første indlæsning kræver net; derefter caches spillet til offlinebrug. Det er en webapp, ikke en native iPhone-app, og der er ingen betalingsmur eller offentlig hosting opsat.
+`npm run build:web` exports a standalone web app to `dist/`. Host it over HTTPS and install it from an Android browser or through **Safari → Share → Add to Home Screen** on iPhone. The first load requires a connection. After that, the browser caches the game for offline use. The web app is available for self-hosting and has no paywall.
 
-En native iOS-version er planlagt som næste platform og skal bygges og signeres med macOS/Xcode og Apple-provisionering. Apple tillader ikke generel installation af vilkårlige IPA-filer; se distributionsvejledningen for egne enheder, Ad Hoc og regionale alternativer.
+A native iOS version is planned. Building and signing it requires macOS, Xcode and Apple provisioning. For supported ways to install a native build, see the [distribution guide](store/DISTRIBUTION.md) for personal devices, Ad Hoc and regional options.
 
 
-## Gentagelige browser- og Android-checks
+## Repeatable browser and Android checks
 
 ```sh
-# Cloud-installation af compiler og SDK (checksum-verificerede downloads):
+# Install the compiler and Android SDK in the cloud using checksum-verified downloads.
 python scripts/setup-android.py
-# Kør npm start i en separat terminal først:
+# Run npm start in a separate terminal first.
 npm run test:browser
 ```
 
-Browser-testen kræver Chromium på `/usr/bin/chromium` eller `CHROMIUM_PATH`, og kan få en alternativ webadresse via `TEST_BASE_URL`. Den gennemgår alle 12 spil og deres info-knapper, flere lukkeveje, fortryd, genindlæsning, lokal sletning og offline PWA-spil. Skærmbilleder skrives til ignorerede `artifacts/`.
+The browser suite uses Chromium at `/usr/bin/chromium` or the executable specified by `CHROMIUM_PATH`. Set `TEST_BASE_URL` to use a different server address. The suite covers all 12 games and their rulebooks, multiple checkout routes, Undo, reload, local deletion and offline play. Screenshots go to the Git-ignored `artifacts/` directory.
 
-Android lint er aktiveret uden baseline eller deaktiverede fejl. Toolchain-scriptet skriver kun til `/workspace` og accepterer SDK-licenser ved installation. En Android-emulator kan installeres valgfrit med `python scripts/setup-android.py --emulator`; real-device-test er stadig nødvendig før salg.
+Android lint uses its standard checks with no project-level exclusions or baseline. The toolchain script writes to `/workspace` and accepts the SDK licenses during installation. Add an Android emulator with `python scripts/setup-android.py --emulator` if needed. Test on a physical device before selling the app.
 
 
 ## Score entry and beginner guides
@@ -86,26 +86,26 @@ Tap the **dartboard icon** to open the hit calculator. Choose the exact single, 
 
 Every game card has an **ⓘ** rulebook with the aim, rules and an example. X01 shows several legal checkout combinations, including bull routes, when the remaining score is low enough. Only combinations that fit the darts left and finish rule are shown. Six languages follow the device settings, with a saved manual override and English fallback.
 
-## GitHub-builds og testdownloads
+## GitHub builds and test downloads
 
-Kildekode, Gradle-wrapper, lokale skrifter/licenser, tests og vejledninger ligger i dette repository. `downloads/v1.0.29-alpha.1/` indeholder den versionslåste Preview-APK og en web-ZIP, så de kan hentes direkte fra GitHub uden en appbutik.
+This repository contains the source, Gradle wrapper, fonts and licenses, tests and guides. The versioned Preview APK and web ZIP are available directly from GitHub in [downloads/v1.0.29-alpha.1](downloads/v1.0.29-alpha.1/).
 
-GitHub Actions-workflowen bygger og tester ved pushes til `main` og ved pull requests. `v*-alpha.*`-tags udløser desuden en test-prerelease med APK, web-ZIP og checksums, hvis repositoryets Actions og tokenrettigheder tillader det. Et push eller et tag beviser ikke, at workflowen er gennemført; se Actions-resultatet. Ingen Play Store-, App Store- eller hjemmesideudgivelse udføres.
+GitHub Actions builds and tests pushes to `main` and pull requests. A `v*-alpha.*` tag also triggers a GitHub prerelease with the APK, web ZIP and checksums when Actions and its token have the required permissions. Check the Actions run for build and publication status. The workflow publishes development downloads through GitHub.
 
-Efter et lokalt Android-build signeres Preview-APK'en med den dedikerede Preview 2-nøgle. Angiv den signerede fil med `npm run package:downloads -- --create-snapshot <tag> --apk <signed-apk>`. Kontrollér med `--verify-snapshot <tag>`. Udgivelsesworkflowen bruger `--publish-snapshot <tag>` til at kopiere de eksakte signerede filer og afviser ændrede certifikater eller forældede kildefiler. Eksisterende snapshots overskrives ikke.
+After a local Android build, sign the Preview APK with the dedicated Preview 2 key. Create the snapshot with `npm run package:downloads -- --create-snapshot <tag> --apk <signed-apk>` and verify it with `--verify-snapshot <tag>`. The release workflow uses `--publish-snapshot <tag>` to copy the exact signed files. It checks the signing certificate and source files, and each snapshot stays available at its original version.
 
 
-## Android-installation og lokal lagring
+## Android installation and local storage
 
-**Oche Club Preview 2** (1.0.29, versionCode 31) bruger ID `dk.pigeonarmy.ocheclub.preview2`. Opdatering fra Preview 2 version 1.0.28 bevarer gemte spil og kamphistorik. Den oprindelige Preview med ID `dk.pigeonarmy.ocheclub.preview` kan fortsat være installeret med sin egen kamphistorik. Produktions-ID'et er `dk.pigeonarmy.ocheclub`.
+**Oche Club Preview 2** (1.0.29, version code 31) uses the application ID `dk.pigeonarmy.ocheclub.preview2`. Updating from Preview 2 version 1.0.28 keeps saved games and match history. The original Preview, `dk.pigeonarmy.ocheclub.preview`, can stay installed alongside it with its own match history. The production application ID is `dk.pigeonarmy.ocheclub`.
 
-Preview 2-signerens offentlige certifikatfingeraftryk ligger i `android/preview2-signing-cert.sha256`. Udgiveren opbevarer den private nøgle og en sikker backup uden for Git og genbruger nøglen ved opdateringer. CI bruger sin egen midlertidige debug-nøgle til almindelige builds. Den versionslåste download kræver Preview 2-signerens certifikat.
+The public Preview 2 signing certificate fingerprint is in `android/preview2-signing-cert.sha256`. Keep the private key and its backup outside Git, and use the same key for updates. Regular CI builds use a temporary debug key. Versioned downloads require the pinned Preview 2 certificate.
 
-GitHub Actions bruger KVM-accelererede Android 15- og 16-emulatorer til `npm run test:android`: installation ved siden af den gamle app, geninstallation med samme certifikat, native opstart, 12 spilkort i den faktiske Android WebView, beregner/Færdig, fortryd, taltaster og lagring efter stop/genstart af processen. Ved tags testes den eksakte APK, der derefter udgives.
+GitHub Actions runs `npm run test:android` on KVM-accelerated Android 15 and 16 emulators. The test covers installing alongside the old app, reinstalling with the same certificate, launching the actual Android WebView, all 12 game cards, the calculator and Done, Undo, the number pad and saves after a process restart. Tagged runs test the exact APK before publication.
 
-Android 1.0.2 og nyere gemmer spillet gennem en snæver lokal bro til appens private lager. Hver vellykket ændring er skrevet til disk før næste visning. Gamle Preview-spil fra WebView-lageret migreres ved opstart; sletning gemmes også, så et slettet spil ikke kommer tilbage. Webversionen bruger fortsat localStorage.
+On Android, Oche Club 1.0.2 and later save games through a local bridge to the app’s private storage. The app confirms each disk write before showing the change. Older Preview games migrate from WebView storage at startup, and deletions persist after a restart. The web version uses localStorage.
 
-Samsung-telefonens generelle installationsfejl er endnu ikke diagnosticeret: brugeren havde ikke appen installeret i forvejen, så signaturkonflikten forklarer ikke den konkrete fejl. De automatiske checks kan kontrollere APK og Android-runtime, men ikke Samsungs indstillinger for installation fra filer.
+The reported Samsung installation error occurred on a fresh install and remains undiagnosed. The automated checks cover the APK and Android runtime. Checking Samsung’s settings for installing apps from files requires the device.
 
 ## Language
 
