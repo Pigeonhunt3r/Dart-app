@@ -6,8 +6,14 @@ const page=await browser.newPage({locale:'en-US',viewport:{width:390,height:844}
 const errors=[];page.on('pageerror',error=>errors.push(error.message));
 await page.goto(process.env.TEST_BASE_URL||'http://127.0.0.1:3000');
 const fields=()=>page.locator('[name=player]');
+const shuffle=page.locator('#shuffle-starter');
+const shuffleResult=page.locator('#shuffle-starter-result');
 async function choose(mode){await page.locator(`[data-mode=${mode}]`).click();}
 async function names(values){for(let i=0;i<values.length;i++)await fields().nth(i).fill(values[i]);}
+async function shuffleWith(sample){
+ await page.evaluate(value=>{const original=Math.random;Math.random=()=>{Math.random=original;return value;};},sample);
+ await shuffle.click();
+}
 async function winShanghai(){for(const mult of [1,2,3])await throwHit(page,1,mult);await page.locator('.winner').waitFor();}
 async function freshShanghai(){await choose('shanghai');await names(['A','B']);await page.locator('.start-button').click();}
 async function assertFresh(){await page.locator('.game-card').first().waitFor();assert.equal(await page.locator('.game-card').count(),12);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dartclub'))?.game??null),null);await choose('shanghai');assert.deepEqual(await fields().evaluateAll(inputs=>inputs.map(input=>input.value)),['','']);await page.locator('#back').click();}
@@ -19,6 +25,31 @@ for(const id of ['x01','cricket','cutthroat','around','clock','shanghai','halve'
  assert.equal(await fields().first().evaluate(input=>input.validity.valueMissing),true);
  await page.locator('#back').click();
 }
+
+// Shuffle picks from the complete roster and keeps the chosen starter through reload.
+await choose('shanghai');
+assert.equal(await shuffle.isDisabled(),true);
+await names(['A','B']);
+await page.locator('#add-player').click();
+assert.equal(await shuffle.isDisabled(),true);
+await fields().nth(2).fill('A');
+await shuffleWith(.99);
+assert.equal(await shuffleResult.innerText(),'PLAYER 3 · A starts.');
+await fields().nth(2).fill('C');
+assert.equal(await shuffleResult.textContent(),'');
+await shuffleWith(.01);
+assert.equal(await shuffleResult.innerText(),'A starts.');
+await shuffleWith(.99);
+assert.equal(await shuffleResult.innerText(),'C starts.');
+assert.deepEqual(await fields().evaluateAll(inputs=>inputs.map(input=>input.value)),['A','B','C']);
+await page.locator('.start-button').click();
+assert.equal(await page.locator('.active-player .player-name b').innerText(),'C');
+await page.reload();
+assert.equal(await page.locator('.active-player .player-name b').innerText(),'C');
+await finishVisit(page);
+assert.equal(await page.locator('.active-player .player-name b').innerText(),'A');
+await page.locator('#leave').click();await page.locator('#confirm-accept').click();
+
 await choose('shanghai');await names(['   ','B']);await page.locator('.start-button').click();
 assert.equal(await page.locator('.active-player').count(),0);
 assert.ok((await page.locator('#form-error').innerText()).trim()||await fields().first().evaluate(input=>!input.checkValidity()));
@@ -46,7 +77,11 @@ assert.deepEqual(await fields().evaluateAll(inputs=>inputs.map(input=>input.valu
 await fields().nth(1).fill('Updated');
 assert.equal(await page.locator('#setup-starter option').last().textContent(),'PLAYER 2 · Updated');
 await fields().nth(1).fill(specialName);
+await shuffleWith(.01);
+assert.equal(await page.locator('#setup-starter').inputValue(),'0');
+assert.equal(await shuffleResult.innerText(),'A starts.');
 await page.locator('#setup-starter').selectOption('1');
+assert.equal(await shuffleResult.textContent(),'');
 await page.locator('.start-button').click();assert.deepEqual(await page.locator('.player-name > b').allTextContents(),['A',specialName]);
 let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('dartclub')));
 assert.equal(saved.game.mode,'cricket');assert.deepEqual(saved.history,[]);assert.equal(saved.game.winner,null);assert.ok(saved.game.players.every(player=>player.score===0));
@@ -58,7 +93,7 @@ await page.locator('#leave').click();await page.locator('#confirm-accept').click
 await freshShanghai();await winShanghai();await page.locator('#end-session').click();await assertFresh();await page.reload();await assertFresh();
 
 // A solo roster can continue into a multiplayer mode by adding a named player.
-await choose('shanghai');await page.locator('#remove-player').click();await names(['A']);await page.locator('.start-button').click();
+await choose('shanghai');await page.locator('#remove-player').click();await names(['A']);assert.equal(await shuffle.isVisible(),false);await page.locator('.start-button').click();
 await winShanghai();await page.locator('#another-mode').click();await choose('killer');
 assert.deepEqual(await fields().evaluateAll(inputs=>inputs.map(input=>input.value)),['A']);
 assert.equal(await page.locator('#setup-starter').isVisible(),false);
@@ -80,5 +115,5 @@ await page.locator('#leave').click();await page.locator('#confirm-accept').click
 // Ending from the next-mode picker also forgets the reused roster.
 await freshShanghai();await winShanghai();await page.locator('#another-mode').click();await page.locator('#end-roster').click();await assertFresh();
 assert.deepEqual(errors,[]);
-console.log('Session checks passed: required names in all modes, one-character/trimmed names, escaped roster reuse across modes, rematch reset, solo-to-multiplayer validation, back navigation and end-session deletion.');
+console.log('Session checks passed: required names, shuffled starters, player order after reload, closest-to-Bull selection, rematches, roster reuse and end-session deletion.');
 await browser.close();

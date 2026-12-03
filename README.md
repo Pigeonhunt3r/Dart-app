@@ -88,7 +88,7 @@ Every game card has an **ⓘ** rulebook with the aim, rules and an example. X01 
 
 ## GitHub-builds og testdownloads
 
-Kildekode, Gradle-wrapper, lokale skrifter/licenser, tests og vejledninger ligger i dette repository. `downloads/v1.0.28-alpha.1/` indeholder den versionslåste Preview-APK og en web-ZIP, så de kan hentes direkte fra GitHub uden en appbutik.
+Kildekode, Gradle-wrapper, lokale skrifter/licenser, tests og vejledninger ligger i dette repository. `downloads/v1.0.29-alpha.1/` indeholder den versionslåste Preview-APK og en web-ZIP, så de kan hentes direkte fra GitHub uden en appbutik.
 
 GitHub Actions-workflowen bygger og tester ved pushes til `main` og ved pull requests. `v*-alpha.*`-tags udløser desuden en test-prerelease med APK, web-ZIP og checksums, hvis repositoryets Actions og tokenrettigheder tillader det. Et push eller et tag beviser ikke, at workflowen er gennemført; se Actions-resultatet. Ingen Play Store-, App Store- eller hjemmesideudgivelse udføres.
 
@@ -97,7 +97,7 @@ Efter et lokalt Android-build signeres Preview-APK'en med den dedikerede Preview
 
 ## Android-installation og lokal lagring
 
-**Oche Club Preview 2** (1.0.28, versionCode 30) bruger ID `dk.pigeonarmy.ocheclub.preview2`. Den kan installeres ved siden af den oprindelige Preview med ID `dk.pigeonarmy.ocheclub.preview`. Kamphistorikken kan stadig åbnes i den oprindelige app, og Preview 2 starter med sit eget tomme lager. Produktions-ID'et er `dk.pigeonarmy.ocheclub`.
+**Oche Club Preview 2** (1.0.29, versionCode 31) bruger ID `dk.pigeonarmy.ocheclub.preview2`. Opdatering fra Preview 2 version 1.0.28 bevarer gemte spil og kamphistorik. Den oprindelige Preview med ID `dk.pigeonarmy.ocheclub.preview` kan fortsat være installeret med sin egen kamphistorik. Produktions-ID'et er `dk.pigeonarmy.ocheclub`.
 
 Preview 2-signerens offentlige certifikatfingeraftryk ligger i `android/preview2-signing-cert.sha256`. Udgiveren opbevarer den private nøgle og en sikker backup uden for Git og genbruger nøglen ved opdateringer. CI bruger sin egen midlertidige debug-nøgle til almindelige builds. Den versionslåste download kræver Preview 2-signerens certifikat.
 
@@ -117,7 +117,7 @@ From 1.0.4, a failed save leaves the score, undo state or deletion unchanged and
 
 Every fresh game setup starts with blank name fields. Each player must enter 1–24 characters, with at least one non-space character; surrounding whitespace is trimmed. Rematch preserves the same names, mode and settings while resetting scores and undo. After a win or shared win, choose Rematch, Another mode with the same players, or End session. Continuing shows the named group and pre-fills the next setup; names stay editable, and games that require two players explain when another person must be added. Completed results are saved in Match history. End session clears the active game and undo stack, so the next fresh setup is blank; earlier results and their player names remain in history until deleted.
 
-For a multiplayer rematch or a new mode with the same players, each player can throw once at Bull. Select the closest player to start. The rest of the roster follows in its existing order. Choose **Use player order** to start with Player 1.
+After entering at least two player names, tap **Shuffle starter** to pick who throws first at random. The rest of the roster follows in its listed order. For a multiplayer rematch or a new mode with the same players, you can also throw once each at Bull and select the closest player.
 
 ## Interface refresh (Preview 1.0.6)
 

@@ -260,5 +260,8 @@ dialog{width:calc(100% - 32px);max-width:570px;max-height:calc(100dvh - 36px);pa
 .starter-field[hidden],#rematch-error:empty{display:none}
 .starter-field .input-hint{margin:6px 0}
 .starter-field select{width:100%;margin-top:5px}
+.starter-shuffle{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:16px 0}
+.starter-shuffle[hidden]{display:none}
+.starter-shuffle>p{margin:0;color:var(--accent);font-weight:700;overflow-wrap:anywhere;min-width:0}
 .history-finish{overflow-wrap:anywhere}
 .history-finish strong{display:block;color:var(--ink);margin-bottom:3px}

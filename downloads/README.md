@@ -1,22 +1,22 @@
 # Oche Club Preview downloads
 
-**Oche Club Preview 2 · 1.0.28**
+**Oche Club Preview 2 · 1.0.29**
 
-- [Download Android Preview APK](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.28-alpha.1/OcheClub-1.0.28-preview.apk)
-- [Download web ZIP](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.28-alpha.1/OcheClub-web.zip)
-- [Checksums](v1.0.28-alpha.1/SHA256SUMS.txt)
-- [Build identity and public signing-certificate fingerprint](v1.0.28-alpha.1/BUILD_INFO.json)
+- [Download Android Preview APK](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.29-alpha.1/OcheClub-1.0.29-preview.apk)
+- [Download web ZIP](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.29-alpha.1/OcheClub-web.zip)
+- [Checksums](v1.0.29-alpha.1/SHA256SUMS.txt)
+- [Build identity and public signing-certificate fingerprint](v1.0.29-alpha.1/BUILD_INFO.json)
 - [Test-release notes](../store/TEST_RELEASE.md)
 
-**Oche Club Preview 2** installs alongside the original Preview. Existing saved games and match history are still available in the original app. Preview 2 starts with empty local storage and uses Android package ID `dk.pigeonarmy.ocheclub.preview2`.
+**Oche Club Preview 2** uses Android package ID `dk.pigeonarmy.ocheclub.preview2`. Updating from Preview 2 version 1.0.28 keeps its saved games and history. The original Preview can stay installed alongside it with its own match history.
 
-Earlier downloads include [Oche Club Preview 1.0.27](v1.0.27-alpha.2/).
+Earlier downloads include [Preview 2 version 1.0.28](v1.0.28-alpha.1/) and [the original Preview 1.0.27](v1.0.27-alpha.2/).
 
 The APK is a debug development build for personal testing. The versioned APK is the canonical download; the release workflow copies its exact bytes and checks its certificate, hashes and current app assets instead of publishing a fresh random-key CI build. Native installation, scoring and immediate process-death persistence checks on Android 15 and 16 must pass before an alpha release is published. Signing keys are never included in Git.
 
 The web ZIP needs HTTPS hosting before browser installation on Android or Safari → Add to Home Screen on iPhone. A native iPhone application is a later milestone.
 
-[GitHub test release](https://github.com/Pigeonhunt3r/Dart-app/releases/tag/v1.0.28-alpha.1) · [Build and native-install results](https://github.com/Pigeonhunt3r/Dart-app/actions)
+[GitHub test release](https://github.com/Pigeonhunt3r/Dart-app/releases/tag/v1.0.29-alpha.1) · [Build and native-install results](https://github.com/Pigeonhunt3r/Dart-app/actions)
 
 Version 1.0.2 added acknowledged Android disk saves so the latest score survives an abrupt process stop. The generic Samsung fresh-install error has not yet been reproduced on the user’s phone; no existing-install signature conflict is assumed.
 
@@ -76,3 +76,5 @@ Version 1.0.26 adds explicit Bull 25/Bullseye 50 choices in Halve-it, with Bull 
 Version 1.0.27 makes **First to close** the default Cricket win condition: any player who closes every required row wins immediately, even with fewer points. **Scored Cricket** remains selectable and also requires the highest or tied score. Classic/Extended targets and both input methods support the same rule. The heading, guide and history name the win condition; rematches retain it. Existing matches without this setting keep their original scored rule, and completed results are retained. Start a new match to use the new default.
 
 Version 1.0.28 records winning throws in Match history and lets the closest player to Bull start a multiplayer rematch or a new mode with the same players. It also improves recovery from damaged saves, keyboard hit selection, and offline cache isolation.
+
+Version 1.0.29 adds **Shuffle starter** to multiplayer name entry. It randomly picks the first player, shows their name, and keeps the remaining players in the listed order.

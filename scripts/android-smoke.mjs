@@ -456,7 +456,18 @@ try{
   await click('#another-mode');await click('[data-mode="shanghai"]');
   const roster=()=>cdp.evaluate("[...document.querySelectorAll('[name=player]')].map(input=>input.value)");
   assert.deepEqual(await roster(),['Player 1','Player 2'],'Next mode must carry the named roster.');
+  if(versionCode>=31){
+   await cdp.evaluate('(()=>{const original=Math.random;Math.random=()=>{Math.random=original;return 0.9;};})()');
+   await click('#shuffle-starter');
+   assert.equal(await cdp.evaluate("document.querySelector('#shuffle-starter-result').textContent"),'Player 2 starts.');
+  }
   await click('.start-button');await activeScore(0);
+  if(versionCode>=31){
+   const nextGame=await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game');
+   assert.equal(nextGame.starter,1,'The shuffled starter must be saved on disk.');
+   assert.equal(nextGame.active,1,'The shuffled starter must throw first.');
+   assert.deepEqual(nextGame.players.map(player=>player.name),['Player 1','Player 2']);
+  }
   async function winShanghai(){
    for(const multiplier of [1,2,3])await hitDart(1,multiplier);
    await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner'))"),'Shanghai did not finish naturally.');

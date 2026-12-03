@@ -467,4 +467,6 @@ export default Object.freeze({
  "Final dart: {dart}": "Último dardo: {dart}",
  "Double (number unknown)": "Duplo (número desconhecido)",
  "Some saved game data could not be recovered.": "Alguns dados da partida salva não puderam ser recuperados.",
+ "Shuffle starter": "Sortear quem começa",
+ "{player} starts.": "{player} começa.",
 });
