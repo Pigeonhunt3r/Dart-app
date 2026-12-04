@@ -86,6 +86,39 @@ function continueBanner(){
 }
 function returnToResult(){continuingPlayers=null;gameView();window.scrollTo(0,0);}
 function chooseAnotherMode(){continuingPlayers=game.players.map(player=>player.name);filter=t('All');landing();window.scrollTo(0,0);}
+function rematch(){
+ const names=game.players.map(player=>player.name);
+ function start(starter,error){
+  if(!commitState(newMatch(game.mode,names,game.options,starter),[])){
+   error.textContent=storageWarning;
+   return;
+  }
+  continuingPlayers=null;
+  inputMethod='total';
+  render();
+  window.scrollTo(0,0);
+ }
+ if(names.length===1){start(0,$('#rematch-error'));return;}
+
+ const opener=$('#rematch'),dialog=document.createElement('dialog');
+ dialog.className='rematch-dialog';
+ dialog.setAttribute('aria-labelledby','rematch-starter-title');
+ dialog.setAttribute('aria-describedby','rematch-starter-hint');
+ dialog.innerHTML=`<div class="dialog-heading"><h2 id="rematch-starter-title">${t('Closest to Bull starts')}</h2><button type="button" class="secondary" id="close-rematch" aria-label="${t('Close')}" autofocus>✕</button></div>
+ <p id="rematch-starter-hint" class="input-hint">${t('Throw one dart each at Bull. If tied, throw again. Select the closest player.')}</p>
+ <div class="rematch-players">${names.map((name,index)=>`<button type="button" class="secondary" data-rematch-starter="${index}">${t('PLAYER')} ${index+1} · ${esc(name)}</button>`).join('')}</div>
+ <p id="rematch-starter-error" class="entry-error" role="alert"></p>
+ <button type="button" class="text-button" id="rematch-player-order">${t('Use player order')}</button>`;
+ const error=dialog.querySelector('#rematch-starter-error');
+ dialog.querySelectorAll('[data-rematch-starter]').forEach(button=>{
+  button.onclick=()=>start(Number(button.dataset.rematchStarter),error);
+ });
+ dialog.querySelector('#rematch-player-order').onclick=()=>start(0,error);
+ dialog.querySelector('#close-rematch').onclick=()=>dialog.close();
+ dialog.onclose=()=>{dialog.remove();if(opener.isConnected)opener.focus({preventScroll:true});};
+ app.append(dialog);
+ dialog.showModal();
+}
 function endSession(redrawOnFailure=true){
  if(!commitState(null,[])){if(redrawOnFailure){if(screen==='home')landing();else render();}return false;}
  resetEntry();filter=t('All');showRules=false;landing();window.scrollTo(0,0);return true;
@@ -191,7 +224,7 @@ function gameView(){
  const winRule=game.mode==='cricket'?' · '+cricketRule(game):'';
  const score=q=>['around','clock'].includes(game.mode)?q.progress-1:game.mode==='killer'?q.lives:q.score;
  shell(`<main class="match" data-game-mode="${game.mode}"><div class="match-heading"><div><p class="eyebrow">${mode.name}${variant?' · '+variant:''}${winRule} · ${t('Round')} ${game.round}</p><h1>${won?t('Game over'):t('Game on')}<span class="lime">.</span></h1></div><div class="match-controls"><button class="secondary" id="match-rules"><span class="info-glyph" aria-hidden="true">i</span> ${t('Rules')}</button><button class="text-button" id="leave">${t('End game')}</button></div></div>
- ${won?`<section class="winner" role="status" tabindex="-1" aria-labelledby="winner-title"><span>✧</span><p class="eyebrow">${t('WELL PLAYED!')}</p><h2 id="winner-title">${esc(gameMessage(game))}</h2>${game.players.length>1?starterField('rematch-starter'):''}<div class="winner-actions"><button class="primary" id="rematch">${t('Rematch')} →</button><button class="secondary" id="another-mode">${t('Another mode with the same players')}</button><button class="secondary" id="end-session">${t('End session')}</button></div><p id="rematch-error" class="entry-error" role="alert"></p></section>`:''}
+ ${won?`<section class="winner" role="status" tabindex="-1" aria-labelledby="winner-title"><span>✧</span><p class="eyebrow">${t('WELL PLAYED!')}</p><h2 id="winner-title">${esc(gameMessage(game))}</h2><div class="winner-actions"><button class="primary" id="rematch"${game.players.length>1?' aria-haspopup="dialog"':''}>${t('Rematch')} →</button><button class="secondary" id="another-mode">${t('Another mode with the same players')}</button><button class="secondary" id="end-session">${t('End session')}</button></div><p id="rematch-error" class="entry-error" role="alert"></p></section>`:''}
  <section class="match-score-strip" aria-label="${t('Player scores')}"><h2 class="score-strip-heading">${t('Player scores')}</h2>${game.players.map((q,i)=>`<div class="player-row ${i===game.active&&!won?'active-player':''} ${q.lives===0&&game.mode==='killer'?'eliminated':''}"><span class="avatar">${esc(q.name.slice(0,1).toUpperCase())}</span><div class="player-name"><b>${esc(q.name)}</b><small>${game.mode==='killer'?`D${q.target} · ${q.killer?t('KILLER'):t('Hit your own double')} · ${'♥'.repeat(q.lives)||t('OUT')}`:game.mode==='around'?`${t('Next:')} ${q.progress>(isExtendedAround(game)?23:21)?t('Done'):isExtendedAround(game)?({21:t('Double'),22:t('Triple'),23:'Bull'}[q.progress]??q.progress):q.progress===21?'Bull':q.progress}`:game.mode==='clock'?`${t('Next:')} ${q.progress>20?t('Done'):'D'+q.progress}`:i===game.active&&!won?t('Your turn'):t('Ready at the oche')}</small>${playerAverage(i)}</div><strong>${esc(score(q))}</strong></div>`).join('')}</section>${averagesInfo()}${visitFeedback()}<div class="match-grid"><section class="scoreboard panel"><div class="panel-title"><h2>${t('Scoreboard')}</h2><span>${game.players.length} ${t(game.players.length===1?'PLAYER':'PLAYERS')}</span></div>${['cricket','cutthroat'].includes(game.mode)?`<p class="cricket-scroll-hint">${t("Scroll to see all targets and players.")}</p><div class="cricket-scroll" tabindex="0" role="region" aria-label="${t("Cricket scoreboard")}"><table><caption>${t('Hits · x = 1, xx = 2, xxx = 3')}</caption><thead><tr><th>${t('Target')}</th>${game.players.map(q=>`<th>${esc(q.name)}</th>`).join('')}</tr></thead><tbody>${cricketTargets(game).map(n=>`<tr data-cricket-row="${n}"><th>${esc(targetLabel(n))}</th>${game.players.map(q=>`<td>${['–','x','xx','xxx'][q.marks[n]||0]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}<div class="match-info">${game.mode==='x01'?(game.options.doubleOut?t('Finish on a double'):t('Finish on any field')):esc(mode.description)}</div></section>
  <section class="panel input-panel">${guideView()}${checkoutView()}<div class="scoring-tools"><div><p class="eyebrow">${t('MAKE IT COUNT')}</p><h2>${t('Record your score')}</h2></div><button class="board-launch calculator-launch" id="calculator" aria-label="${t('Open dartboard calculator')}" title="${t('Open dartboard calculator')}" ${won?'disabled':''}>${boardIcon()}<span>${t('Dartboard')}</span></button></div>
  ${totalMode?`<div class="input-tabs" role="group" aria-label="${t('Scoring method')}"><button id="score-tab" class="${showTotal?'chosen':''}" aria-pressed="${showTotal}">${t('Number pad')}</button><button id="hits-tab" class="${!showTotal?'chosen':''}" aria-pressed="${!showTotal}">${t('Dart hits')}</button></div>`:''}
@@ -214,16 +247,8 @@ function gameView(){
  $('#undo').onclick=()=>{if(history.length){commitState(history.at(-1),history.slice(0,-1));render();}};
  $('#leave').onclick=confirmEndGame;$('#match-rules').onclick=()=>{showRules=true;rules(game.mode);};
  if(won){
-  const names=game.players.map(player=>player.name),starter=$('#rematch-starter');
-  if(starter)updateStarterChoices(starter,names);
   window.scrollTo(0,0);$('.winner').focus({preventScroll:true});
-  $('#rematch').onclick=()=>{
-   if(!commitState(newMatch(game.mode,names,game.options,Number(starter?.value||0)),[])){
-    $('#rematch-error').textContent=storageWarning;
-    return;
-   }
-   continuingPlayers=null;inputMethod='total';render();window.scrollTo(0,0);
-  };
+  $('#rematch').onclick=rematch;
   $('#another-mode').onclick=chooseAnotherMode;$('#end-session').onclick=endSession;
  }
  if(showRules)rules(game.mode);
@@ -374,7 +399,7 @@ function languageSettings(){
 }
 
 function about(){
- const dialog=document.createElement('dialog');dialog.innerHTML=`<div class="dialog-heading"><h2>Oche Club</h2><button class="secondary" id="close-about" aria-label="${t("Close")}">✕</button></div><p class="eyebrow about-version">VERSION 1.0.29 · ${t("PLAY AT THE SAME BOARD")}</p><h3>${t("Your game stays with you")}</h3><p>${t("No ads, accounts, subscriptions or in-app purchases. Games and names stay on this device. The app sends us no information and uses no analytics or advertising tools.")}</p><h3>${t("Privacy and your data")}</h3><p>${t("Player names, your current game, undo history and completed matches are stored on this device. Do not use sensitive information as player names. Data is not synced to other devices. Delete it below or clear the app’s storage in Android settings. Uninstalling also removes the app’s local data.")}</p><p id="privacy-error" role="alert"></p><button class="secondary" id="clear-data">${t("Delete all saved data")}</button><p class="muted">${t("Local rules vary. See the rulebook for the variants we use. Barlow Condensed and DM Sans are used under the SIL Open Font License.")}</p>`;
+ const dialog=document.createElement('dialog');dialog.innerHTML=`<div class="dialog-heading"><h2>Oche Club</h2><button class="secondary" id="close-about" aria-label="${t("Close")}">✕</button></div><p class="eyebrow about-version">VERSION 1.0.30 · ${t("PLAY AT THE SAME BOARD")}</p><h3>${t("Your game stays with you")}</h3><p>${t("No ads, accounts, subscriptions or in-app purchases. Games and names stay on this device. The app sends us no information and uses no analytics or advertising tools.")}</p><h3>${t("Privacy and your data")}</h3><p>${t("Player names, your current game, undo history and completed matches are stored on this device. Do not use sensitive information as player names. Data is not synced to other devices. Delete it below or clear the app’s storage in Android settings. Uninstalling also removes the app’s local data.")}</p><p id="privacy-error" role="alert"></p><button class="secondary" id="clear-data">${t("Delete all saved data")}</button><p class="muted">${t("Local rules vary. See the rulebook for the variants we use. Barlow Condensed and DM Sans are used under the SIL Open Font License.")}</p>`;
  app.append(dialog);dialog.showModal();dialog.querySelector('#close-about').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.querySelector('#clear-data').onclick=()=>confirmAction({title:t('Delete saved data?'),description:t('This removes the saved game, player names, undo history and match history from this device.'),accept:t('Delete data'),cancel:t('Keep data'),destructive:true,onConfirm:()=>{if(!commitState(null,[],[]))return false;dialog.close();landing();return true;}});
 }
 window.ocheClubBack=()=>{const d=[...document.querySelectorAll('dialog[open]')].at(-1);if(d){d.close();return true;}if(screen==='setup'){landing();return true;}if(screen==='home'&&continuingPlayers){returnToResult();return true;}if(typeof window.OcheApp?.close==='function'){confirmCloseApp();return true;}return false;};

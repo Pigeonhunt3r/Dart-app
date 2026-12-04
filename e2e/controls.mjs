@@ -17,3 +17,9 @@ export async function finishVisit(page){
  const done=page.locator('#finish-turn');
  await (await done.count()?done:page.locator('#next')).click();
 }
+
+export async function rematchInPlayerOrder(page){
+ await page.locator('#rematch').click();
+ const playerOrder=page.locator('#rematch-player-order');
+ if(await playerOrder.isVisible())await playerOrder.click();
+}

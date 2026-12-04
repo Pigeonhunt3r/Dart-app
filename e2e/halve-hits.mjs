@@ -1,7 +1,7 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
-import {throwHit} from './controls.mjs';
+import {throwHit,rematchInPlayerOrder} from './controls.mjs';
 import {createGame,throwDart,endTurn,cricketTargets} from '../src/engine.js';
 import {prepareMatchState} from '../src/match-history.js';
 import {LANGUAGES,translate} from '../src/i18n.js';
@@ -61,7 +61,7 @@ for(const method of ['inline','calculator']){
  assert.equal(completed.matches[0].options.bullseyeOnTriple,true);
  await page.locator('#match-history').click();assert.match(await page.locator('.history-variant').innerText(),/Bullseye on Triple/);await page.locator('#close-history').click();
  await page.reload();await page.locator('.winner').waitFor();assert.deepEqual((await saved()).matches,completed.matches);
- await page.locator('#rematch').click();assert.equal((await saved()).game.options.bullseyeOnTriple,true);
+ await rematchInPlayerOrder(page);assert.equal((await saved()).game.options.bullseyeOnTriple,true);
 }
 await fresh('halve',{standard:true});for(let i=0;i<5;i++)await page.locator('#next').click();
 assert.equal((await saved()).game.round,6);assert.equal((await saved()).game.options.bullseyeOnTriple,false);
@@ -96,7 +96,7 @@ assert.match(await page.locator('.history-results').innerText(),/Hits \/ turn.*3
 const legacy=structuredClone(completed);for(const player of legacy.game.players)delete player.hitStats;for(const record of legacy.matches)for(const player of record.players)delete player.hitStats;
 await page.evaluate(value=>sessionStorage.setItem('feature-game',JSON.stringify(value)),legacy);await page.reload();assert.equal(await avg(0),'—');
 await page.locator('#match-history').click();await page.locator('.history-card summary').click();assert.match(await page.locator('.history-results').innerText(),/—/);await page.locator('#close-history').click();
-await page.locator('#rematch').click();assert.deepEqual((await saved()).game.players[0].hitStats,{hits:0,darts:0});
+await rematchInPlayerOrder(page);assert.deepEqual((await saved()).game.players[0].hitStats,{hits:0,darts:0});
 // An older unfinished Halve-it match adopts the explicitly requested house rule.
 const oldHalve={version:1,game:{...createGame('halve',['Alex']),round:6,matchId:'old-halve'},history:[],matches:[]};delete oldHalve.game.options.bullseyeOnTriple;
 await page.evaluate(value=>sessionStorage.setItem('feature-game',JSON.stringify(value)),oldHalve);await page.reload();

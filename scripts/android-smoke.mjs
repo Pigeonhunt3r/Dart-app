@@ -472,7 +472,23 @@ try{
    for(const multiplier of [1,2,3])await hitDart(1,multiplier);
    await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner'))"),'Shanghai did not finish naturally.');
   }
-  await winShanghai();await click('#rematch');await activeScore(0);
+  await winShanghai();
+  const completedShanghai=await cdp.evaluate('window.OcheGameStore.load()');
+  await click('#rematch');
+  if(versionCode>=32){
+   await until(()=>cdp.evaluate("Boolean(document.querySelector('.rematch-dialog[open]'))"),'Multiplayer rematch must show the Bull starter chooser.');
+   assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),completedShanghai,'Opening the chooser must leave the result intact.');
+   await prepareNativeBack();
+   android('shell','input','keyevent','4');
+   await until(()=>cdp.evaluate("!document.querySelector('.rematch-dialog[open]')"),'Android Back must close the starter chooser.');
+   assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),completedShanghai,'Closing the chooser must leave the result intact.');
+   await click('#rematch');await click('[data-rematch-starter="1"]');
+   const nextGame=await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game');
+   assert.equal(nextGame.starter,1,'The closest player to Bull must be saved as starter.');
+   assert.equal(nextGame.active,1,'The closest player to Bull must throw first.');
+   assert.equal(await cdp.evaluate("document.querySelector('.active-player .player-name b').textContent"),'Player 2');
+  }
+  await activeScore(0);
   if(tapInput){
    assert.ok((await cdp.evaluate("document.querySelector('#pending-dart').textContent")).includes('—'),'Rematch must clear the pending dart.');
    assert.equal(await cdp.evaluate("document.querySelector('#add-dart').disabled"),true,'Rematch must require a new dart selection.');
@@ -769,7 +785,9 @@ try{
   await click('#undo');assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).matches.length'),baseline);
   await click('#calculator');await click('#calculator-bullseye');await click('#calculator-bull');await click('#calculator-done');
   assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).matches.at(-1).id'),completed.game.matchId);
-  await click('#rematch');assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.options.cricketWin'),'close');
+  await click('#rematch');
+  if(versionCode>=32)await click('#rematch-player-order');
+  assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.options.cricketWin'),'close');
   await click('#leave');await click('#confirm-accept');
   const ended=await cdp.evaluate('window.OcheGameStore.load()');
   closeWebView();android('shell','am','force-stop',packageName);launch();await connectWebView();

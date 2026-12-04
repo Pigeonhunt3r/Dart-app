@@ -1,7 +1,7 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
-import {throwHit,enterScore,finishVisit} from './controls.mjs';
+import {throwHit,enterScore,finishVisit,rematchInPlayerOrder} from './controls.mjs';
 import {LANGUAGES,translate} from '../src/i18n.js';
 
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
@@ -42,11 +42,14 @@ await page.locator('#close-history').click();await page.reload();await page.loca
 assert.equal((await saved()).matches.length,1);
 await page.locator('#undo').click();assert.equal((await saved()).matches.length,0);
 await throwHit(page,1,3);assert.equal((await saved()).matches.length,1);assert.equal((await saved()).matches[0].id,firstId);
-await page.locator('#rematch-starter').selectOption('1');await fail(true);await page.locator('#rematch').click();
-assert.match(await page.locator('#rematch-error').innerText(),/could not be saved/);
-assert.equal(await page.locator('#rematch-starter').inputValue(),'1');
-assert.equal((await saved()).matches.length,1);
-await fail(false);await page.locator('#rematch').click();await winShanghai();
+const completedShanghai=await saved();
+await page.locator('#rematch').click();await fail(true);
+const playerTwo=page.locator('[data-rematch-starter="1"]');
+await playerTwo.click();
+assert.match(await page.locator('#rematch-starter-error').innerText(),/could not be saved/);
+assert.equal(await playerTwo.isVisible(),true);
+assert.deepEqual(await saved(),completedShanghai);
+await fail(false);await playerTwo.click();await winShanghai();
 archive=(await saved()).matches;assert.equal(archive.length,2);assert.notEqual(archive[1].id,firstId);
 assert.deepEqual(archive[1].winner,[1]);
 
@@ -72,7 +75,7 @@ assert.match(await page.locator('.confirmation-error').innerText(),/could not be
 await fail(false);await page.locator('#confirm-accept').click();assert.equal(await page.locator('.history-card').count(),0);
 assert.deepEqual((await saved()).game,fixture.game);
 await page.reload();await page.locator('.winner').waitFor();assert.equal((await saved()).matches.length,0);
-await page.locator('#rematch').click();await enterScore(page,180);await enterScore(page,0);
+await rematchInPlayerOrder(page);await enterScore(page,180);await enterScore(page,0);
 for(const digit of ['1','2','1'])await page.locator(`[data-score-digit="${digit}"]`).click();
 await page.locator('#score-finish').selectOption('double');await page.locator('#score-done').click();await page.locator('.winner').waitFor();
 assert.equal((await saved()).matches.length,1);
@@ -156,7 +159,7 @@ for(const cricketVariant of ['classic','extended'])for(const method of ['inline'
  await openHistory();assert.equal(await page.locator('.history-card').count(),1);assert.match(await page.locator('.history-winner').innerText(),/Alex wins/);await page.locator('#close-history').click();
  await page.reload();await page.locator('.winner').waitFor();assert.deepEqual((await saved()).matches,completed.matches);
  if(method==='inline'){
-  await page.locator('#rematch').click();assert.notEqual((await saved()).game.matchId,completed.game.matchId);
+  await rematchInPlayerOrder(page);assert.notEqual((await saved()).game.matchId,completed.game.matchId);
   await page.locator('#leave').click();assert.match(await page.locator('#confirm-description').innerText(),/no winner yet/);await page.locator('#confirm-accept').click();
  }else if(cricketVariant==='classic'){
   await page.locator('#leave').click();assert.match(await page.locator('#confirm-description').innerText(),/Completed matches stay/);await page.locator('#confirm-accept').click();

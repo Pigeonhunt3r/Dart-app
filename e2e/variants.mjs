@@ -1,6 +1,6 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-import {throwHit,finishVisit} from './controls.mjs';
+import {throwHit,finishVisit,rematchInPlayerOrder} from './controls.mjs';
 
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
 const page=await browser.newPage({locale:'en-US',viewport:{width:390,height:844},hasTouch:true});
@@ -61,7 +61,7 @@ await page.locator('[data-hit=triple]').click();assert.match(await page.locator(
 assert.equal(await page.locator('[data-hit=double]').isDisabled(),true);assert.equal(await page.locator('[data-hit=triple]').isDisabled(),true);assert.match(await page.locator('#turn-guide').innerText(),/Bull/i);
 await visit(25);await announcedWinner();assert.deepEqual((await state()).winner,[0]);
 await page.reload();await announcedWinner();
-await page.locator('#rematch').click();assert.equal((await state()).options.aroundVariant,'extended');assert.equal((await state()).players[0].progress,1);
+await rematchInPlayerOrder(page);assert.equal((await state()).options.aroundVariant,'extended');assert.equal((await state()).players[0].progress,1);
 // A full skipped finish via the calculator still announces only after Done.
 for(const n of [1,4,7,10,13,16])await visit(n,3);
 await throwHit(page,19);await page.locator('[data-hit=triple]').click();assert.equal(await page.locator('#pending-dart').innerText(),'T20');await page.locator('#add-dart').click();
@@ -73,13 +73,13 @@ await page.locator('#calculator-done').click();await announcedWinner();
 await page.reload();await announcedWinner();
 await page.locator('#undo').click();assert.equal(await page.locator('.winner').count(),0);assert.equal((await state()).players[0].progress,23);
 await throwHit(page,25);await announcedWinner();
-await page.locator('#rematch').click();assert.equal((await state()).players[0].progress,1);await leave();
+await rematchInPlayerOrder(page);assert.equal((await state()).players[0].progress,1);await leave();
 
 // The classic route is selectable and old results retain that rule on rematch.
 await solo('around','classic');await visit(1,3);assert.equal((await state()).players[0].progress,2);
 for(let n=2;n<=20;n++)await visit(n);await visit(25);await announcedWinner();
 await page.evaluate(()=>{const data=JSON.parse(localStorage.getItem('dartclub'));delete data.game.options.aroundVariant;for(const old of data.history)delete old.options.aroundVariant;localStorage.setItem('dartclub',JSON.stringify(data));});
-await page.reload();await page.locator('#rematch').click();assert.equal((await state()).options.aroundVariant,'classic');await visit(1,3);assert.equal((await state()).players[0].progress,2);await leave();
+await page.reload();await rematchInPlayerOrder(page);assert.equal((await state()).options.aroundVariant,'classic');await visit(1,3);assert.equal((await state()).players[0].progress,2);await leave();
 
 // Extended Cricket exposes the two extra targets before Bull, with no guessed field.
 await solo('cricket');assert.equal((await state()).options.cricketVariant,'extended');
@@ -129,14 +129,14 @@ for(const n of [20,19,18,17,16,15])await visit(n,3);
 for(let i=0;i<3;i++)await categoryVisit('double');
 for(let i=0;i<3;i++)await categoryVisit('triple');
 assert.equal((await state()).winner,null,'Bull still needs closing after all number, Double and Triple targets');
-await visit(25,2);await visit(25);await page.locator('.winner').waitFor();await page.locator('#rematch').click();
+await visit(25,2);await visit(25);await page.locator('.winner').waitFor();await rematchInPlayerOrder(page);
 assert.equal((await state()).options.cricketVariant,'extended');assert.equal(await page.locator('.cricket-scroll tbody tr').count(),9);await leave();
 
 // Original seven-target games stay playable and remain classic after an old-save rematch.
 await solo('cricket','classic');assert.deepEqual(await page.locator('.cricket-scroll tbody tr > th').allTextContents(),['15','16','17','18','19','20','Bull']);assert.equal(await page.locator('[data-hit=double]').count(),0);
 for(const n of [20,19,18,17,16,15])await visit(n,3);await visit(25,2);await visit(25);await page.locator('.winner').waitFor();
 await page.evaluate(()=>{const data=JSON.parse(localStorage.getItem('dartclub'));delete data.game.options.cricketVariant;for(const old of data.history)delete old.options.cricketVariant;localStorage.setItem('dartclub',JSON.stringify(data));});
-await page.reload();await page.locator('#rematch').click();assert.equal((await state()).options.cricketVariant,'classic');assert.equal(await page.locator('.cricket-scroll tbody tr').count(),7);
+await page.reload();await rematchInPlayerOrder(page);assert.equal((await state()).options.cricketVariant,'classic');assert.equal(await page.locator('.cricket-scroll tbody tr').count(),7);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 // Extra player columns scroll horizontally and retain their position during scoring.
 await leave();await page.locator('[data-mode=cutthroat]').click();

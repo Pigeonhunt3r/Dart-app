@@ -1,7 +1,7 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
-import {enterScore,throwHit,finishVisit} from './controls.mjs';
+import {enterScore,throwHit,finishVisit,rematchInPlayerOrder} from './controls.mjs';
 
 await mkdir('artifacts',{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
@@ -78,7 +78,7 @@ await page.reload();assert.equal(await average(page),'80.00');
 await fresh(page,{start:'301'});await enterScore(page,180);await enterScore(page,80);
 await throwHit(page,1);await throwHit(page,20,2);await page.locator('.winner').waitFor();
 assert.equal(await average(page),'112.88');assert.deepEqual((await saved(page)).game.players[0].scoringStats,{points:301,darts:8});
-await page.locator('#rematch').click();assert.equal(await average(page),'—');
+await rematchInPlayerOrder(page);assert.equal(await average(page),'—');
 assert.deepEqual((await saved(page)).game.players[0].scoringStats,{points:0,darts:0});
 
 // Manual finishes expose their real dart count in both numeric entry methods.
@@ -101,7 +101,7 @@ await fresh(page,{mode:'countup'});
 for(const total of [180,60,0,0,0,0,0,0]){await enterScore(page,total);await finishVisit(page);}
 await page.locator('.winner').waitFor();assert.equal(await average(page),'30.00');
 assert.deepEqual((await saved(page)).game.players[0].scoringStats,{points:240,darts:24});
-await page.locator('#rematch').click();assert.equal(await average(page),'—');
+await rematchInPlayerOrder(page);assert.equal(await average(page),'—');
 
 // Old saves have no full dart history: show no invented average until a new game.
 await fresh(page);await enterScore(page,100);
@@ -109,7 +109,7 @@ await page.evaluate(()=>{const saved=JSON.parse(sessionStorage.getItem('native-g
 await page.reload();assert.equal(await average(page),'—');
 assert.match(await page.locator('.averages-note').textContent(),/new game|rematch/i);
 for(const total of [180,180])await enterScore(page,total);await throwHit(page,1);await throwHit(page,20,2);await page.locator('.winner').waitFor();
-assert.equal(await average(page),'—');await page.locator('#rematch').click();await enterScore(page,60);assert.equal(await average(page),'60.00');
+assert.equal(await average(page),'—');await rematchInPlayerOrder(page);await enterScore(page,60);assert.equal(await average(page),'60.00');
 
 // Failed commits never advance the counter, including calculator drafts and retries.
 await fresh(page);await fail(page,true);await digits(page,100);await page.locator('#score-done').click();

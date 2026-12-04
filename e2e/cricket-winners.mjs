@@ -1,6 +1,6 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-import {throwHit} from './controls.mjs';
+import {throwHit,rematchInPlayerOrder} from './controls.mjs';
 
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
 const page=await browser.newPage({locale:'en-US',viewport:{width:390,height:844}}),errors=[];
@@ -80,7 +80,7 @@ for(const cricketVariant of ['classic','extended'])for(const method of ['inline'
  if(method==='calculator')await page.locator('#calculator-done').click();
  await page.locator('.winner').waitFor();assert.equal((await saved()).matches[0].id,completed.matches[0].id);
  assert.deepEqual((await saved()).matches[0].winner,[1]);
- await page.locator('#rematch').click();assert.equal((await saved()).game.options.cricketWin,cricketWin);
+ await rematchInPlayerOrder(page);assert.equal((await saved()).game.options.cricketWin,cricketWin);
  await page.locator('#leave').click();await page.locator('#confirm-accept').click();
  await page.locator('#match-history').click();assert.match(await page.locator('.history-winner').innerText(),/Bo wins/);await page.locator('#close-history').click();
 }
