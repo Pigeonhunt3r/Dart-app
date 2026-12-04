@@ -480,9 +480,11 @@ try{
    assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),completedShanghai,'Opening the chooser must leave the result intact.');
    await prepareNativeBack();
    android('shell','input','keyevent','4');
-   await until(()=>cdp.evaluate("!document.querySelector('.rematch-dialog[open]')"),'Android Back must close the starter chooser.');
+   await until(()=>cdp.evaluate("!document.querySelector('.rematch-dialog')"),'Android Back must close the starter chooser.');
    assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),completedShanghai,'Closing the chooser must leave the result intact.');
-   await click('#rematch');await click('[data-rematch-starter="1"]');
+   await click('#rematch');
+   await until(()=>cdp.evaluate("Boolean(document.querySelector('.rematch-dialog[open]'))"),'The Bull starter chooser must reopen after Back.');
+   await click('.rematch-dialog[open] [data-rematch-starter="1"]');
    const nextGame=await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game');
    assert.equal(nextGame.starter,1,'The closest player to Bull must be saved as starter.');
    assert.equal(nextGame.active,1,'The closest player to Bull must throw first.');
