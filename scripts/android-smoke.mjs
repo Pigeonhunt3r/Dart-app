@@ -31,6 +31,9 @@ async function until(check,message,timeout=45000){
 const badging=run(aapt,['dump','badging',apk]);
 const packageName=badging.match(/^package: name='([^']+)'/m)?.[1];
 const versionCode=Number(badging.match(/versionCode='(\d+)'/)?.[1]);
+const starterDialog=versionCode>=33?'.starter-dialog':'.rematch-dialog';
+const openStarterDialog=`${starterDialog}[open]`;
+const playerTwoChoice=versionCode>=33?'[data-starter-index="1"]':'[data-rematch-starter="1"]';
 const durableStorage=versionCode>=3,tapInput=versionCode>=7,guidedVariants=versionCode>=8,autoVisit=versionCode>=9,themedDialogs=versionCode>=10,averages=versionCode>=11;
 const activity=badging.match(/^launchable-activity: name='([^']+)'/m)?.[1];
 assert.ok(packageName&&activity,'APK must declare a launchable activity.');
@@ -114,6 +117,9 @@ async function click(selector,{closesPage=false}={}){
 
 async function activeScore(score){
  await until(()=>cdp.evaluate(`document.querySelector('.active-player > strong')?.textContent.trim()===${JSON.stringify(String(score))}`),`Active score did not become ${score}.`);
+}
+async function waitForStarterDialog(message){
+ await until(()=>cdp.evaluate(`Boolean(document.querySelector(${JSON.stringify(openStarterDialog)}))`),message);
 }
 async function averageStats(index,scored,darts){
  if(!averages)return;
@@ -453,20 +459,30 @@ try{
   await hitDart(1);await hitDart(20,2);
   await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner #rematch')&&document.querySelector('#another-mode')&&document.querySelector('#end-session'))"),'Completed game did not offer all three session choices.');
   await averageStats(0,501,11);
+  const completedX01=await cdp.evaluate('window.OcheGameStore.load()');
   await click('#another-mode');await click('[data-mode="shanghai"]');
   const roster=()=>cdp.evaluate("[...document.querySelectorAll('[name=player]')].map(input=>input.value)");
   assert.deepEqual(await roster(),['Player 1','Player 2'],'Next mode must carry the named roster.');
-  if(versionCode>=31){
+  if(versionCode>=31&&versionCode<33){
    await cdp.evaluate('(()=>{const original=Math.random;Math.random=()=>{Math.random=original;return 0.9;};})()');
    await click('#shuffle-starter');
    assert.equal(await cdp.evaluate("document.querySelector('#shuffle-starter-result').textContent"),'Player 2 starts.');
   }
-  await click('.start-button');await activeScore(0);
+  if(versionCode>=33)assert.equal(await cdp.evaluate("document.querySelector('#start-label').textContent"),'Choose starter');
+  await click('.start-button');
+  if(versionCode>=33){
+   await waitForStarterDialog('Choosing the starter in another mode must show the Bull chooser.');
+   assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),completedX01,'Choosing another mode must retain the completed result until the new game starts.');
+   await click(`${openStarterDialog} ${playerTwoChoice}`);
+  }
+  await activeScore(0);
   if(versionCode>=31){
    const nextGame=await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game');
-   assert.equal(nextGame.starter,1,'The shuffled starter must be saved on disk.');
-   assert.equal(nextGame.active,1,'The shuffled starter must throw first.');
+   assert.equal(nextGame.mode,'shanghai');
+   assert.equal(nextGame.starter,1,'The chosen starter in the new mode must be saved on disk.');
+   assert.equal(nextGame.active,1,'The chosen starter in the new mode must throw first.');
    assert.deepEqual(nextGame.players.map(player=>player.name),['Player 1','Player 2']);
+   assert.equal(await cdp.evaluate("document.querySelector('.active-player .player-name b').textContent"),'Player 2');
   }
   async function winShanghai(){
    for(const multiplier of [1,2,3])await hitDart(1,multiplier);
@@ -476,15 +492,15 @@ try{
   const completedShanghai=await cdp.evaluate('window.OcheGameStore.load()');
   await click('#rematch');
   if(versionCode>=32){
-   await until(()=>cdp.evaluate("Boolean(document.querySelector('.rematch-dialog[open]'))"),'Multiplayer rematch must show the Bull starter chooser.');
+   await waitForStarterDialog('Multiplayer rematch must show the Bull starter chooser.');
    assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),completedShanghai,'Opening the chooser must leave the result intact.');
    await prepareNativeBack();
    android('shell','input','keyevent','4');
-   await until(()=>cdp.evaluate("!document.querySelector('.rematch-dialog')"),'Android Back must close the starter chooser.');
+   await until(()=>cdp.evaluate(`!document.querySelector(${JSON.stringify(starterDialog)})`),'Android Back must close the starter chooser.');
    assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),completedShanghai,'Closing the chooser must leave the result intact.');
    await click('#rematch');
-   await until(()=>cdp.evaluate("Boolean(document.querySelector('.rematch-dialog[open]'))"),'The Bull starter chooser must reopen after Back.');
-   await click('.rematch-dialog[open] [data-rematch-starter="1"]');
+   await waitForStarterDialog('The Bull starter chooser must reopen after Back.');
+   await click(`${openStarterDialog} ${playerTwoChoice}`);
    const nextGame=await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game');
    assert.equal(nextGame.starter,1,'The closest player to Bull must be saved as starter.');
    assert.equal(nextGame.active,1,'The closest player to Bull must throw first.');
@@ -788,7 +804,10 @@ try{
   await click('#calculator');await click('#calculator-bullseye');await click('#calculator-bull');await click('#calculator-done');
   assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).matches.at(-1).id'),completed.game.matchId);
   await click('#rematch');
-  if(versionCode>=32)await click('#rematch-player-order');
+  if(versionCode>=32){
+   await waitForStarterDialog('Cricket rematch must show the starter chooser.');
+   await click(`${openStarterDialog} ${versionCode>=33?'#starter-player-order':'#rematch-player-order'}`);
+  }
   assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.options.cricketWin'),'close');
   await click('#leave');await click('#confirm-accept');
   const ended=await cdp.evaluate('window.OcheGameStore.load()');

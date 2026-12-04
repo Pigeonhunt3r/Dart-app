@@ -463,6 +463,8 @@ export const DANISH=Object.freeze({
  "Closest to Bull starts": "Tættest på Bull starter",
  "Throw one dart each at Bull. If tied, throw again. Select the closest player.": "Kast én pil hver mod Bull. Ved lighed kaster de berørte spillere igen. Vælg den spiller, der kom tættest på.",
  "Use player order": "Brug spillerrækkefølgen",
+ "Choose starter": "Vælg første spiller",
+ "Use shuffle result": "Brug lodtrækningen",
  "Winning finish": "Vinderafslutning",
  "Winning finish unavailable": "Vinderafslutning ikke registreret",
  "Decided at the end of the final round.": "Afgjort ved udgangen af sidste runde.",

@@ -20,6 +20,6 @@ export async function finishVisit(page){
 
 export async function rematchInPlayerOrder(page){
  await page.locator('#rematch').click();
- const playerOrder=page.locator('#rematch-player-order');
+ const playerOrder=page.locator('#starter-player-order');
  if(await playerOrder.isVisible())await playerOrder.click();
 }

@@ -458,6 +458,8 @@ export default Object.freeze({
  "Closest to Bull starts": "Le plus proche du Bull commence",
  "Throw one dart each at Bull. If tied, throw again. Select the closest player.": "Lancez une fléchette chacun vers le Bull. En cas d’égalité, les joueurs à égalité relancent. Sélectionnez le joueur le plus proche.",
  "Use player order": "Respecter l’ordre des joueurs",
+ "Choose starter": "Choisir qui commence",
+ "Use shuffle result": "Garder le résultat du tirage",
  "Winning finish": "Coup gagnant",
  "Winning finish unavailable": "Coup gagnant non enregistré",
  "Decided at the end of the final round.": "La victoire s’est décidée à la fin de la dernière manche.",

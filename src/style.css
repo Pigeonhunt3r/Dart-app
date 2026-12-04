@@ -255,16 +255,13 @@ dialog{width:calc(100% - 32px);max-width:570px;max-height:calc(100dvh - 36px);pa
 .addition-keypad button[data-calc-key="0"]{grid-column:1 / span 3;grid-row:4}
 .addition-keypad button[data-calc-key="+"]{grid-column:4;grid-row:3 / span 2;background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent);font-size:36px}
 
-.starter-field{margin:18px 0;text-align:left}
-.starter-field[hidden],#rematch-error:empty,#rematch-starter-error:empty{display:none}
-.starter-field .input-hint{margin:6px 0}
-.starter-field select{width:100%;margin-top:5px}
-.rematch-dialog{max-width:440px}
-.rematch-dialog .dialog-heading>button{flex:none;min-width:44px;min-height:44px}
-.rematch-dialog .input-hint{margin:12px 0 16px}
-.rematch-players{display:grid;gap:8px}
-.rematch-players>button{min-height:48px;text-align:left;overflow-wrap:anywhere;white-space:normal}
-#rematch-player-order{min-height:44px;margin-top:8px}
+#rematch-error:empty,#starter-error:empty{display:none}
+.starter-dialog{max-width:440px}
+.starter-dialog .dialog-heading>button{flex:none;min-width:44px;min-height:44px}
+.starter-dialog .input-hint{margin:12px 0 16px}
+.starter-players,.starter-actions{display:grid;gap:8px}
+.starter-actions{margin-top:8px}
+.starter-players>button,.starter-actions>button{min-height:48px;text-align:left;overflow-wrap:anywhere;white-space:normal}
 .starter-shuffle{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:16px 0}
 .starter-shuffle[hidden]{display:none}
 .starter-shuffle>p{margin:0;color:var(--accent);font-weight:700;overflow-wrap:anywhere;min-width:0}

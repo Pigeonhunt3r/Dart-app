@@ -88,7 +88,7 @@ Every game card has an **ⓘ** rulebook with the aim, rules and an example. X01 
 
 ## GitHub builds and test downloads
 
-This repository contains the source, Gradle wrapper, fonts and licenses, tests and guides. The versioned Preview APK and web ZIP are available directly from GitHub in [downloads/v1.0.30-alpha.1](downloads/v1.0.30-alpha.1/).
+This repository contains the source, Gradle wrapper, fonts and licenses, tests and guides. The versioned Preview APK and web ZIP are available directly from GitHub in [downloads/v1.0.31-alpha.1](downloads/v1.0.31-alpha.1/).
 
 GitHub Actions builds and tests pushes to `main` and pull requests. A `v*-alpha.*` tag also triggers a GitHub prerelease with the APK, web ZIP and checksums when Actions and its token have the required permissions. Check the Actions run for build and publication status. The workflow publishes development downloads through GitHub.
 
@@ -97,7 +97,7 @@ After a local Android build, sign the Preview APK with the dedicated Preview 2 k
 
 ## Android installation and local storage
 
-**Oche Club Preview 2** (1.0.30, version code 32) uses the application ID `dk.pigeonarmy.ocheclub.preview2`. Updating from Preview 2 version 1.0.29 keeps saved games and match history. The original Preview, `dk.pigeonarmy.ocheclub.preview`, can stay installed alongside it with its own match history. The production application ID is `dk.pigeonarmy.ocheclub`.
+**Oche Club Preview 2** (1.0.31, version code 33) uses the application ID `dk.pigeonarmy.ocheclub.preview2`. Updating from Preview 2 version 1.0.30 keeps saved games and match history. The original Preview, `dk.pigeonarmy.ocheclub.preview`, can stay installed alongside it with its own match history. The production application ID is `dk.pigeonarmy.ocheclub`.
 
 The public Preview 2 signing certificate fingerprint is in `android/preview2-signing-cert.sha256`. Keep the private key and its backup outside Git, and use the same key for updates. Regular CI builds use a temporary debug key. Versioned downloads require the pinned Preview 2 certificate.
 
@@ -117,7 +117,7 @@ From 1.0.4, a failed save leaves the score, undo state or deletion unchanged and
 
 Every fresh game setup starts with blank name fields. Each player must enter 1–24 characters, with at least one non-space character; surrounding whitespace is trimmed. Rematch preserves the same names, mode and settings while resetting scores and undo. After a win or shared win, choose Rematch, Another mode with the same players, or End session. Continuing shows the named group and pre-fills the next setup; names stay editable, and games that require two players explain when another person must be added. Completed results are saved in Match history. End session clears the active game and undo stack, so the next fresh setup is blank; earlier results and their player names remain in history until deleted.
 
-After entering at least two player names, tap **Shuffle starter** to pick who throws first at random. The rest of the roster follows in its listed order. For a multiplayer rematch, tap **Rematch** and select the player whose dart landed closest to Bull, or tap **Use player order**. When choosing another mode with the same players, select the closest player on the new game's setup screen.
+After entering at least two player names, tap **Shuffle starter** to pick who throws first at random. The rest of the roster follows in its listed order. For a multiplayer rematch, tap **Rematch** and select the player whose dart landed closest to Bull, or tap **Use player order**. To switch modes, tap **Another mode with the same players**, pick a game, then tap **Choose starter** for the same Bull chooser.
 
 ## Interface refresh (Preview 1.0.6)
 

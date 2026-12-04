@@ -44,9 +44,9 @@ await page.locator('#undo').click();assert.equal((await saved()).matches.length,
 await throwHit(page,1,3);assert.equal((await saved()).matches.length,1);assert.equal((await saved()).matches[0].id,firstId);
 const completedShanghai=await saved();
 await page.locator('#rematch').click();await fail(true);
-const playerTwo=page.locator('[data-rematch-starter="1"]');
+const playerTwo=page.locator('[data-starter-index="1"]');
 await playerTwo.click();
-assert.match(await page.locator('#rematch-starter-error').innerText(),/could not be saved/);
+assert.match(await page.locator('#starter-error').innerText(),/could not be saved/);
 assert.equal(await playerTwo.isVisible(),true);
 assert.deepEqual(await saved(),completedShanghai);
 await fail(false);await playerTwo.click();await winShanghai();
@@ -55,6 +55,12 @@ assert.deepEqual(archive[1].winner,[1]);
 
 // A calculator checkout in another mode retains the earlier matches and exact average.
 await page.locator('#another-mode').click();await page.locator('[data-mode=x01]').click();await page.locator('#start').selectOption('301');await page.locator('.start-button').click();
+const completedBeforeSwitch=await saved();
+const playerOrder=page.locator('#starter-player-order');
+await fail(true);await playerOrder.click();
+assert.match(await page.locator('#starter-error').innerText(),/could not be saved/);
+assert.deepEqual(await saved(),completedBeforeSwitch);
+await fail(false);await playerOrder.click();
 await enterScore(page,180);await enterScore(page,0);
 await page.locator('#calculator').click();await page.locator('#total-tab').click();
 for(const digit of ['1','2','1'])await page.locator(`[data-digit="${digit}"]`).click();
