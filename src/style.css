@@ -214,8 +214,9 @@ dialog{width:calc(100% - 32px);max-width:570px;max-height:calc(100dvh - 36px);pa
 .confirmation-dialog>#confirm-description{margin:14px 0 0;font-size:15px;line-height:1.7;color:var(--muted);overflow-wrap:anywhere}
 .confirmation-dialog>.confirmation-error{margin:15px 0 0;padding:11px 13px;border:1px solid var(--danger-border);border-radius:11px;background:var(--danger-soft);font-size:14px;line-height:1.6;color:var(--danger);overflow-wrap:anywhere}
 .confirmation-dialog>.confirmation-error:empty{display:none}
-.confirmation-actions{display:flex;gap:10px;margin-top:27px}
+.confirmation-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:27px}
 .confirmation-actions>button{flex:1;min-width:0;min-height:48px;padding:13px 14px;margin:0;border-radius:12px;font-size:14px;font-weight:700;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+.confirmation-actions>#confirm-alternative{flex-basis:100%}
 .confirmation-actions>.secondary{border:1px solid var(--border);background:var(--field);color:var(--ink)}
 .confirmation-actions>.secondary:hover:not(:disabled){border-color:var(--border);background:var(--field-hover);color:var(--ink)}
 .confirmation-actions>.primary{border:1px solid var(--action);background:var(--action);color:#fff}
@@ -262,8 +263,8 @@ dialog{width:calc(100% - 32px);max-width:570px;max-height:calc(100dvh - 36px);pa
 .starter-players,.starter-actions{display:grid;gap:8px}
 .starter-actions{margin-top:8px}
 .starter-players>button,.starter-actions>button{min-height:48px;text-align:left;overflow-wrap:anywhere;white-space:normal}
-.starter-shuffle{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:16px 0}
-.starter-shuffle[hidden]{display:none}
-.starter-shuffle>p{margin:0;color:var(--accent);font-weight:700;overflow-wrap:anywhere;min-width:0}
+.setup-starter{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:16px 0}
+.setup-starter[hidden]{display:none}
+.setup-starter>p{margin:0;color:var(--accent);font-weight:700;overflow-wrap:anywhere;min-width:0}
 .history-finish{overflow-wrap:anywhere}
 .history-finish strong{display:block;color:var(--ink);margin-bottom:3px}

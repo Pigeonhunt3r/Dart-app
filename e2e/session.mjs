@@ -1,6 +1,6 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-import {throwHit,finishVisit} from './controls.mjs';
+import {throwHit,finishVisit,chooseAnotherModeInPlayerOrder} from './controls.mjs';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
 const page=await browser.newPage({locale:'en-US',viewport:{width:390,height:844},hasTouch:true});
 const errors=[];page.on('pageerror',error=>errors.push(error.message));
@@ -77,16 +77,25 @@ assert.deepEqual(await page.locator('.player-name > b').allTextContents(),['A',s
 assert.match(await page.locator('#pending-dart').innerText(),/—/);assert.equal(await page.locator('#add-dart').isDisabled(),true);
 assert.equal(await page.locator('#undo').isDisabled(),true);
 await page.reload();assert.equal(await page.locator('.active-player .player-name > b').innerText(),specialName);
-await winShanghai();await page.locator('#another-mode').click();
+await winShanghai();await page.locator('#another-mode').tap();
+await starterDialog.waitFor();
+assert.equal(await page.locator('#continue-roster').count(),0);
+const completedRematch=await page.evaluate(()=>localStorage.getItem('dartclub'));
+await starterDialog.getByRole('button',{name:'PLAYER 2 · '+specialName,exact:true}).tap();
+assert.equal(await page.locator('#next-starter-name').innerText(),specialName+' starts.');
+assert.equal(await page.evaluate(()=>localStorage.getItem('dartclub')),completedRematch);
 assert.match(await page.locator('#continue-roster').innerText(),/A/);assert.ok((await page.locator('#continue-roster').innerText()).includes(specialName));
 await page.reload();await page.locator('.winner').waitFor();
 assert.deepEqual(await page.locator('.player-name > b').allTextContents(),['A',specialName]);
-await page.locator('#another-mode').click();
+await chooseAnotherModeInPlayerOrder(page);
 await page.locator('#back-result').click();await page.locator('.winner').waitFor();
-await page.locator('#another-mode').click();assert.equal(await page.evaluate(()=>window.ocheClubBack()),true);await page.locator('.winner').waitFor();
-await page.locator('#another-mode').click();await choose('cricket');
+await chooseAnotherModeInPlayerOrder(page);assert.equal(await page.evaluate(()=>window.ocheClubBack()),true);await page.locator('.winner').waitFor();
+await page.locator('#another-mode').tap();
+await starterDialog.getByRole('button',{name:'PLAYER 2 · '+specialName,exact:true}).tap();
+await choose('cricket');
 assert.deepEqual(await fields().evaluateAll(inputs=>inputs.map(input=>input.value)),['A',specialName]);
-const completedRematch=await page.evaluate(()=>localStorage.getItem('dartclub'));
+assert.equal(await page.locator('#chosen-starter-result').innerText(),specialName+' starts.');
+assert.equal(await page.locator('#start-label').innerText(),'Start game');
 const chooseStarter=page.getByRole('button',{name:'Choose starter',exact:true});
 await page.locator('#cricket-variant').selectOption('classic');
 await page.locator('#cricket-win-rule').selectOption('points');
@@ -116,6 +125,30 @@ assert.deepEqual(saved.matches,JSON.parse(completedRematch).matches);
 await page.reload();assert.equal(await page.locator('.active-player .player-name > b').innerText(),specialName);
 await finishVisit(page);assert.equal(await page.locator('.active-player .player-name > b').innerText(),'A');
 await page.locator('#leave').click();await page.locator('#confirm-accept').click();await assertFresh();
+
+// The End game menu can carry the group into a new mode, with the old game available until it starts.
+await freshShanghai();await throwHit(page,1);
+const unfinished=await page.evaluate(()=>localStorage.getItem('dartclub'));
+await page.locator('#leave').tap();await page.locator('#confirm-alternative').tap();
+await starterDialog.waitFor();
+assert.equal(await page.locator('dialog[open]').count(),1);
+assert.equal(await page.evaluate(()=>localStorage.getItem('dartclub')),unfinished);
+await starterDialog.getByRole('button',{name:'PLAYER 2 · B',exact:true}).tap();
+assert.equal(await page.locator('#next-starter-name').innerText(),'B starts.');
+assert.match(await page.locator('#back-result').innerText(),/Keep playing/);
+await page.locator('#back-result').tap();
+assert.equal(await page.evaluate(()=>localStorage.getItem('dartclub')),unfinished);
+await page.locator('#leave').tap();await page.locator('#confirm-alternative').tap();
+await starterDialog.getByRole('button',{name:'PLAYER 2 · B',exact:true}).tap();
+await choose('x01');
+assert.equal(await page.locator('#chosen-starter-result').innerText(),'B starts.');
+await page.getByRole('button',{name:'Start game',exact:true}).tap();
+assert.equal(await page.locator('.active-player .player-name b').innerText(),'B');
+assert.equal(await starterDialog.count(),0);
+const switched=await page.evaluate(()=>JSON.parse(localStorage.getItem('dartclub')));
+assert.equal(switched.game.mode,'x01');
+assert.deepEqual(switched.matches,JSON.parse(unfinished).matches);
+await page.locator('#leave').click();await page.locator('#confirm-accept').click();
 
 // Ending a completed game clears the active roster/result while retaining the archive.
 await freshShanghai();await winShanghai();await page.locator('#end-session').click();await assertFresh();await page.reload();await assertFresh();
@@ -150,7 +183,7 @@ saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('dartclub')));asse
 await page.locator('#leave').click();await page.locator('#confirm-accept').click();
 
 // Ending from the next-mode picker also forgets the reused roster.
-await freshShanghai();await winShanghai();await page.locator('#another-mode').click();await page.locator('#end-roster').click();await assertFresh();
+await freshShanghai();await winShanghai();await chooseAnotherModeInPlayerOrder(page);await page.locator('#end-roster').click();await assertFresh();
 assert.deepEqual(errors,[]);
 console.log('Session checks passed: required names, shuffled starters, player order after reload, closest-to-Bull selection, rematches, roster reuse and end-session deletion.');
 await browser.close();

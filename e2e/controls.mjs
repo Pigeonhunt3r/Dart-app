@@ -18,8 +18,17 @@ export async function finishVisit(page){
  await (await done.count()?done:page.locator('#next')).click();
 }
 
-export async function rematchInPlayerOrder(page){
- await page.locator('#rematch').click();
+async function usePlayerOrder(page){
  const playerOrder=page.locator('#starter-player-order');
  if(await playerOrder.isVisible())await playerOrder.click();
+}
+
+export async function rematchInPlayerOrder(page){
+ await page.locator('#rematch').click();
+ await usePlayerOrder(page);
+}
+
+export async function chooseAnotherModeInPlayerOrder(page){
+ await page.locator('#another-mode').click();
+ await usePlayerOrder(page);
 }

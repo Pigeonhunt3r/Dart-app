@@ -253,6 +253,23 @@ try{
   assert.match(android('install','-r',path.resolve(earlierApp.apk)),/Success/);
   assert.match(android('shell','pm','path',earlierApp.id),/package:/);
  }
+ // Only the signed Preview release can replace the prior signed Preview in place.
+ let savedBeforeUpgrade;
+ if(versionCode===34&&path.basename(apk)==='OcheClub-1.0.32-preview.apk'){
+  stage='previous Preview 2';
+  const previousPreview=path.resolve('downloads/v1.0.31-alpha.1/OcheClub-1.0.31-preview.apk');
+  assert.match(android('install','-r',previousPreview),/Success/);
+  launch();await connectWebView();
+  await until(()=>cdp.evaluate("document.querySelectorAll('.game-card').length===12"),'Previous Preview did not open on the isolated emulator.');
+  await click('[data-mode="shanghai"]');await typePlayers(['Player 1','Player 2']);
+  await click('.start-button');await activeScore(0);
+  for(const multiplier of [1,2,3])await hitDart(1,multiplier);
+  await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner'))"),'Previous Preview failed to finish a real Shanghai match.');
+  savedBeforeUpgrade=await cdp.evaluate('window.OcheGameStore.load()');
+  assert.equal(JSON.parse(savedBeforeUpgrade).matches.length,1);
+  closeWebView();
+ }
+ stage='install';
  console.log(`Installing ${path.basename(apk)} as ${packageName}`);
  const installed=android('install','-r',apk);assert.match(installed,/Success/,'Android package installer rejected the APK.');
  assert.match(android('shell','pm','path',packageName),/package:/);
@@ -264,6 +281,18 @@ try{
  }
  console.log('APK installation and same-certificate reinstall passed.');
  stage='launch';android('logcat','-c');launch();await connectWebView();
+ if(savedBeforeUpgrade){
+  stage='in-place Preview 2 upgrade';
+  await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner'))"),'The updated Preview must reopen the previous match result.');
+  assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),savedBeforeUpgrade,'Updating the APK must preserve the saved result and history.');
+  await click('#another-mode');
+  await waitForStarterDialog('The updated Preview must open the Bull picker immediately from the previous version’s match result.');
+  await click('#close-starter');
+  await until(()=>cdp.evaluate("!document.querySelector('.starter-dialog')"),'Closing the Bull chooser must return to the upgraded result.');
+  // Retract the test win and end the test game before running the fresh-session checks.
+  await click('#undo');await click('#leave');await click('#confirm-accept');
+  console.log('Preview 2 upgrade passed: the prior match result survived and the new Bull chooser opened immediately.');
+ }
  await until(()=>cdp.evaluate("document.querySelectorAll('.game-card').length===12"),'Android WebView did not render the 12 game cards.');
  if(tapInput){
   assert.match(await cdp.evaluate('window.OcheLocale.language()'),/^en/,'The English emulator system language must reach the app.');
@@ -460,7 +489,15 @@ try{
   await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner #rematch')&&document.querySelector('#another-mode')&&document.querySelector('#end-session'))"),'Completed game did not offer all three session choices.');
   await averageStats(0,501,11);
   const completedX01=await cdp.evaluate('window.OcheGameStore.load()');
-  await click('#another-mode');await click('[data-mode="shanghai"]');
+  await click('#another-mode');
+  if(versionCode>=34){
+   await waitForStarterDialog('Another mode must open the Bull chooser before showing the game picker.');
+   assert.equal(await cdp.evaluate("document.querySelector('#continue-roster')"),null);
+   assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),completedX01,'Choosing another mode must retain the completed result until the new game starts.');
+   await click(`${openStarterDialog} ${playerTwoChoice}`);
+   await until(()=>cdp.evaluate("document.querySelector('#next-starter-name')?.textContent==='Player 2 starts.'"),'The mode picker must show the chosen starter.');
+  }
+  await click('[data-mode="shanghai"]');
   const roster=()=>cdp.evaluate("[...document.querySelectorAll('[name=player]')].map(input=>input.value)");
   assert.deepEqual(await roster(),['Player 1','Player 2'],'Next mode must carry the named roster.');
   if(versionCode>=31&&versionCode<33){
@@ -468,9 +505,10 @@ try{
    await click('#shuffle-starter');
    assert.equal(await cdp.evaluate("document.querySelector('#shuffle-starter-result').textContent"),'Player 2 starts.');
   }
-  if(versionCode>=33)assert.equal(await cdp.evaluate("document.querySelector('#start-label').textContent"),'Choose starter');
+  if(versionCode===33)assert.equal(await cdp.evaluate("document.querySelector('#start-label').textContent"),'Choose starter');
+  if(versionCode>=34)assert.equal(await cdp.evaluate("document.querySelector('#chosen-starter-result').textContent"),'Player 2 starts.');
   await click('.start-button');
-  if(versionCode>=33){
+  if(versionCode===33){
    await waitForStarterDialog('Choosing the starter in another mode must show the Bull chooser.');
    assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),completedX01,'Choosing another mode must retain the completed result until the new game starts.');
    await click(`${openStarterDialog} ${playerTwoChoice}`);
@@ -483,6 +521,16 @@ try{
    assert.equal(nextGame.active,1,'The chosen starter in the new mode must throw first.');
    assert.deepEqual(nextGame.players.map(player=>player.name),['Player 1','Player 2']);
    assert.equal(await cdp.evaluate("document.querySelector('.active-player .player-name b').textContent"),'Player 2');
+  }
+  if(versionCode>=34){
+   const inProgress=await cdp.evaluate('window.OcheGameStore.load()');
+   await click('#leave');await click('#confirm-alternative');
+   await waitForStarterDialog('End game must offer another mode with the same players and open the Bull chooser.');
+   assert.equal(await cdp.evaluate("document.querySelectorAll('dialog[open]').length"),1);
+   await click(`${openStarterDialog} ${playerTwoChoice}`);
+   assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),inProgress,'Viewing modes must preserve an unfinished game until a new one starts.');
+   await click('#back-result');await activeScore(0);
+   assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),inProgress,'Returning from the mode picker must preserve the unfinished game.');
   }
   async function winShanghai(){
    for(const multiplier of [1,2,3])await hitDart(1,multiplier);

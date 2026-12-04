@@ -1,7 +1,7 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
-import {throwHit,enterScore,finishVisit,rematchInPlayerOrder} from './controls.mjs';
+import {throwHit,enterScore,finishVisit,rematchInPlayerOrder,chooseAnotherModeInPlayerOrder} from './controls.mjs';
 import {LANGUAGES,translate} from '../src/i18n.js';
 
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
@@ -54,13 +54,12 @@ archive=(await saved()).matches;assert.equal(archive.length,2);assert.notEqual(a
 assert.deepEqual(archive[1].winner,[1]);
 
 // A calculator checkout in another mode retains the earlier matches and exact average.
-await page.locator('#another-mode').click();await page.locator('[data-mode=x01]').click();await page.locator('#start').selectOption('301');await page.locator('.start-button').click();
+await chooseAnotherModeInPlayerOrder(page);await page.locator('[data-mode=x01]').click();await page.locator('#start').selectOption('301');
 const completedBeforeSwitch=await saved();
-const playerOrder=page.locator('#starter-player-order');
-await fail(true);await playerOrder.click();
-assert.match(await page.locator('#starter-error').innerText(),/could not be saved/);
+await fail(true);await page.locator('.start-button').click();
+assert.match(await page.locator('#form-error').innerText(),/could not be saved/);
 assert.deepEqual(await saved(),completedBeforeSwitch);
-await fail(false);await playerOrder.click();
+await fail(false);await page.locator('.start-button').click();
 await enterScore(page,180);await enterScore(page,0);
 await page.locator('#calculator').click();await page.locator('#total-tab').click();
 for(const digit of ['1','2','1'])await page.locator(`[data-digit="${digit}"]`).click();

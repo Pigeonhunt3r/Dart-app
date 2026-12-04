@@ -1,6 +1,6 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-import {throwHit,finishVisit} from './controls.mjs';
+import {throwHit,finishVisit,chooseAnotherModeInPlayerOrder} from './controls.mjs';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
 const page=await browser.newPage({locale:'en-US'});
 async function startGame(){
@@ -49,7 +49,7 @@ assert.equal(stored.game.round,60);assert.equal(stored.game.darts.length,1);
 await page.locator('#leave').click();await page.locator('#confirm-accept').click();
 await page.locator('[data-mode=shanghai]').click();await startGame();
 for(const mult of [1,2,3])await throwHit(page,1,mult);
-await page.locator('#another-mode').click();await fail(true);await page.locator('#end-roster').click();
+await chooseAnotherModeInPlayerOrder(page);await fail(true);await page.locator('#end-roster').click();
 assert.match(await page.locator('#continue-roster').innerText(),/Player 1/);
 assert.match(await page.locator('.storage-warning').innerText(),/could not be saved/);
 assert.deepEqual(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('native-game')).game.winner),[0]);
