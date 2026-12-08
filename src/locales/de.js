@@ -467,7 +467,6 @@ export default Object.freeze({
  "{player} scored {points} in {count} dart": "{player} erzielte {points} Punkte mit {count} Dart",
  "{player} scored {points} in {count} darts": "{player} erzielte {points} Punkte mit {count} Darts",
  "Final dart: {dart}": "Letzter Dart: {dart}",
- "Double (number unknown)": "Double (Zahl unbekannt)",
  "Some saved game data could not be recovered.": "Ein Teil der gespeicherten Spieldaten konnte nicht wiederhergestellt werden.",
  "Shuffle starter": "Startperson auslosen",
  "{player} starts.": "{player} beginnt.",

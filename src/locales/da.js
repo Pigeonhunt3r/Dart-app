@@ -472,7 +472,6 @@ export const DANISH=Object.freeze({
  "{player} scored {points} in {count} dart": "{player} scorede {points} med {count} pil",
  "{player} scored {points} in {count} darts": "{player} scorede {points} med {count} pile",
  "Final dart: {dart}": "Sidste pil: {dart}",
- "Double (number unknown)": "Double (ukendt tal)",
  "Some saved game data could not be recovered.": "Nogle gemte spildata kunne ikke gendannes.",
  "Shuffle starter": "Træk lod om starten",
  "{player} starts.": "{player} starter.",

@@ -485,6 +485,22 @@ try{
   for(const total of [180,180]){await passOpponent();await totalVisit(total);}
   await recordedScore(41,9);await passOpponent();
   if(autoVisit)assert.equal(await cdp.evaluate("document.querySelectorAll('.checkout-option').length"),3,'Double-out help must show three legal alternatives when at least three exist.');
+  if(versionCode>=35){
+   await click('#score-tab');
+   for(const digit of [4,1])await click(`[data-score-digit="${digit}"]`);
+   assert.deepEqual(await cdp.evaluate("[...document.querySelectorAll('#score-finish option')].map(option=>option.textContent)"),['Choose the finish','Double out','Bullseye (50)','Single, triple or outer bull (bust)']);
+   await cdp.evaluate(`(()=>{
+    for(const [id,value] of [['score-finish','double'],['score-darts','2']]){
+     const select=document.getElementById(id);
+     select.value=value;
+     select.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+   })()`);
+   await click('#score-done');
+   await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner'))"),'A numeric Double out must complete the 501 game.');
+   assert.deepEqual(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).matches.at(-1).winningFinish'),{kind:'total',player:0,total:41,dartsUsed:2,finalHit:'double'});
+   await click('#undo');await activeScore(41);
+  }
   await hitDart(1);await hitDart(20,2);
   await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner #rematch')&&document.querySelector('#another-mode')&&document.querySelector('#end-session'))"),'Completed game did not offer all three session choices.');
   await averageStats(0,501,11);

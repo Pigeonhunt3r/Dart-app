@@ -78,7 +78,7 @@ Android lint uses its standard checks with no project-level exclusions or baseli
 
 ## Score entry and beginner guides
 
-X01 and Count Up open with the same **0–9 calculator layout** shown in the pop-up’s Turn total tab. Enter a complete score or add separate values with **+**: 20 + 19 + 5 shows **44** directly above the keys. Clear resets the whole calculation; backspace edits values. **Done** records the sum once. A total is a full turn and can only be entered before any individual darts have been recorded. A double-out finish asks what the final dart hit; an invalid finish is a Bust.
+X01 and Count Up open with the same **0–9 calculator layout** shown in the pop-up’s Turn total tab. Enter a complete score or add separate values with **+**. Entering 20 + 19 + 5 shows **44** directly above the keys. Clear resets the whole calculation. Backspace edits values. **Done** records the sum once. A total is a full turn and can only be entered before any individual darts have been recorded. For a double-out checkout, choose **Double out** for a numbered double or **Bullseye (50)** for the centre. A single, triple or outer Bull is a Bust under double-out rules.
 
 The **Dart hits** view uses repeated target taps instead of separate Single, Double and Triple buttons. Tap a number once for single, twice for double or three times for triple, then press **Add dart**. The selected dart is a preview until confirmed. A fourth tap returns to single. Bull cycles between 25 and Bullseye (50), and Miss records zero. The next dart starts with a fresh selection, including when it hits the same number. Extended Cricket shows nine scoring rows, with Double and Triple before Bull. Choose whether a dart counts toward its number or its separate Double/Triple row, then press Add dart; Double and Triple need no number and award closing marks only. Classic Cricket keeps the original seven rows. All target-based modes keep exact field information so marks, closures and wins remain correct.
 
@@ -88,7 +88,7 @@ Every game card has an **ⓘ** rulebook with the aim, rules and an example. X01 
 
 ## GitHub builds and test downloads
 
-This repository contains the source, Gradle wrapper, fonts and licenses, tests and guides. The versioned Preview APK and web ZIP are available directly from GitHub in [downloads/v1.0.32-alpha.1](downloads/v1.0.32-alpha.1/).
+This repository contains the source, Gradle wrapper, fonts and licenses, tests and guides. The versioned Preview APK and web ZIP are available directly from GitHub in [downloads/v1.0.33-alpha.1](downloads/v1.0.33-alpha.1/).
 
 GitHub Actions builds and tests pushes to `main` and pull requests. A `v*-alpha.*` tag also triggers a GitHub prerelease with the APK, web ZIP and checksums when Actions and its token have the required permissions. Check the Actions run for build and publication status. The workflow publishes development downloads through GitHub.
 
@@ -97,7 +97,7 @@ After a local Android build, sign the Preview APK with the dedicated Preview 2 k
 
 ## Android installation and local storage
 
-**Oche Club Preview 2** (1.0.32, version code 34) uses the application ID `dk.pigeonarmy.ocheclub.preview2`. Updating from Preview 2 version 1.0.31 keeps saved games and match history. The original Preview, `dk.pigeonarmy.ocheclub.preview`, can stay installed alongside it with its own match history. The production application ID is `dk.pigeonarmy.ocheclub`.
+**Oche Club Preview 2** (1.0.33, version code 35) uses the application ID `dk.pigeonarmy.ocheclub.preview2`. Updating from Preview 2 version 1.0.32 keeps saved games and match history. The original Preview, `dk.pigeonarmy.ocheclub.preview`, can stay installed alongside it with its own match history. The production application ID is `dk.pigeonarmy.ocheclub`.
 
 The public Preview 2 signing certificate fingerprint is in `android/preview2-signing-cert.sha256`. Keep the private key and its backup outside Git, and use the same key for updates. Regular CI builds use a temporary debug key. Versioned downloads require the pinned Preview 2 certificate.
 
@@ -219,7 +219,7 @@ Completion and its archive entry use one acknowledged save. Rematches, another m
 
 Match history → Clear match history deletes completed results after confirmation while preserving the current game and pending input. About → Delete all saved data also removes the current game, names and Undo. Deletion survives reload and failed writes remain retryable. History stays in the same native/browser storage snapshot as the game, without separate accounts, network calls or sync.
 
-New results include the throws that ended the game, or identify a result decided at the end of the final round. Numeric X01 checkouts save the entered score and dart count. For double-out, select the exact double or Bullseye when known. Earlier results show when finish details are unavailable.
+New results include the throws that ended the game, or identify a result decided at the end of the final round. Numeric X01 checkouts save the entered score and dart count, plus the selected finish type for double-out. Exact-hit entry records the actual fields hit, and previously recorded numbered doubles remain visible in history.
 
 
 ## Cricket win conditions (Preview 1.0.27)

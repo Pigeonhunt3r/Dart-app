@@ -81,16 +81,20 @@ assert.equal(await average(page),'112.88');assert.deepEqual((await saved(page)).
 await rematchInPlayerOrder(page);assert.equal(await average(page),'—');
 assert.deepEqual((await saved(page)).game.players[0].scoringStats,{points:0,darts:0});
 
-// Manual finishes expose their real dart count in both numeric entry methods.
+// Both numeric entry methods use finish types and still track the real dart count.
 for(const modal of [false,true]){
- await fresh(page,{start:'301'});await enterScore(page,180);await enterScore(page,81);
+ await fresh(page,{start:'301'});await enterScore(page,180);await enterScore(page,modal?71:81);
  if(modal){await page.locator('#calculator').click();await page.locator('#total-tab').click();}
- await digits(page,40,modal);
- await page.locator(modal?'#finish-choice':'#score-finish').selectOption('double');
+ await digits(page,modal?50:40,modal);
+ const finish=page.locator(modal?'#finish-choice':'#score-finish');
+ assert.deepEqual(await finish.locator('option').allTextContents(),['Choose the finish','Double out','Bullseye (50)','Single, triple or outer bull (bust)']);
+ await finish.selectOption(modal?'bullseye':'double');
  const selector=modal?'#finish-darts':'#score-darts';assert.equal(await page.locator(selector).inputValue(),'3');
  await page.locator(selector).selectOption(modal?'3':'1');await page.locator(modal?'#calculator-done':'#score-done').click();
  await page.locator('.winner').waitFor();assert.equal(await average(page),modal?'100.33':'129.00');
- assert.equal((await saved(page)).game.players[0].scoringStats.darts,modal?9:7);
+ const finished=(await saved(page)).game;
+ assert.equal(finished.players[0].scoringStats.darts,modal?9:7);
+ assert.equal(finished.winningFinish.finalHit,modal?'bullseye':'double');
 }
 await fresh(page,{start:'301',straight:true});await enterScore(page,180);await enterScore(page,101);
 await digits(page,20);assert.equal(await page.locator('#score-finish').count(),0);await page.locator('#score-darts').selectOption('1');await page.locator('#score-done').click();

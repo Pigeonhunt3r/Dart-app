@@ -63,13 +63,14 @@ await fail(false);await page.locator('.start-button').click();
 await enterScore(page,180);await enterScore(page,0);
 await page.locator('#calculator').click();await page.locator('#total-tab').click();
 for(const digit of ['1','2','1'])await page.locator(`[data-digit="${digit}"]`).click();
-await page.locator('#finish-choice').selectOption('D20');await page.locator('#finish-darts').selectOption('3');await page.locator('#calculator-done').click();
+await page.locator('#finish-choice').selectOption('double');await page.locator('#finish-darts').selectOption('3');await page.locator('#calculator-done').click();
 await page.locator('.winner').waitFor();archive=(await saved()).matches;assert.equal(archive.length,3);
 assert.deepEqual(archive[2].players[0].scoringStats,{points:301,darts:6});
+assert.deepEqual(archive[2].winningFinish,{kind:'total',player:0,total:121,dartsUsed:3,finalHit:'double'});
 await openHistory();await page.locator('.history-card summary').first().click();
 assert.match(await page.locator('.history-variant').first().innerText(),/301.*Double out/);
 assert.match(await page.locator('.history-results').first().innerText(),/150\.50/);
-assert.match(await page.locator('.history-finish').first().innerText(),/scored 121 in 3 darts · Final dart: D20/);
+assert.match(await page.locator('.history-finish').first().innerText(),/scored 121 in 3 darts · Final dart: Double/);
 const fixture=await saved();
 await mkdir('artifacts',{recursive:true});await page.screenshot({path:'artifacts/match-history-mobile.png'});
 
