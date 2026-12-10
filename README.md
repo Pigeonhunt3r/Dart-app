@@ -71,7 +71,9 @@ python scripts/setup-android.py
 npm run test:browser
 ```
 
-The browser suite uses Chromium at `/usr/bin/chromium` or the executable specified by `CHROMIUM_PATH`. Set `TEST_BASE_URL` to use a different server address. The suite covers all 12 games and their rulebooks, multiple checkout routes, Undo, reload, local deletion and offline play. Screenshots go to the Git-ignored `artifacts/` directory.
+The browser suite uses Chromium at `/usr/bin/chromium` or the executable specified by `CHROMIUM_PATH`. Set `TEST_BASE_URL` to use a different server address. The suite covers all 12 games, their rulebooks, finishes through both input methods, multiple checkout routes, Undo, reload, local deletion and offline play. Screenshots go to the Git-ignored `artifacts/` directory.
+
+Run `node --test test/simulation.test.js` to repeat the gameplay audit. It plays all 25 rulesets from every supported roster size and starter position and checks shared wins, stalled games, and all one- to three-dart X01 checkout totals.
 
 Android lint uses its standard checks with no project-level exclusions or baseline. The toolchain script writes to `/workspace` and accepts the SDK licenses during installation. Add an Android emulator with `python scripts/setup-android.py --emulator` if needed. Test on a physical device before selling the app.
 
@@ -88,7 +90,7 @@ Every game card has an **ⓘ** rulebook with the aim, rules and an example. X01 
 
 ## GitHub builds and test downloads
 
-This repository contains the source, Gradle wrapper, fonts and licenses, tests and guides. The versioned Preview APK and web ZIP are available directly from GitHub in [downloads/v1.0.33-alpha.1](downloads/v1.0.33-alpha.1/).
+This repository contains the source, Gradle wrapper, fonts and licenses, tests and guides. The versioned Preview APK and web ZIP are available directly from GitHub in [downloads/v1.0.34-alpha.1](downloads/v1.0.34-alpha.1/).
 
 GitHub Actions builds and tests pushes to `main` and pull requests. A `v*-alpha.*` tag also triggers a GitHub prerelease with the APK, web ZIP and checksums when Actions and its token have the required permissions. Check the Actions run for build and publication status. The workflow publishes development downloads through GitHub.
 
@@ -97,7 +99,7 @@ After a local Android build, sign the Preview APK with the dedicated Preview 2 k
 
 ## Android installation and local storage
 
-**Oche Club Preview 2** (1.0.33, version code 35) uses the application ID `dk.pigeonarmy.ocheclub.preview2`. Updating from Preview 2 version 1.0.32 keeps saved games and match history. The original Preview, `dk.pigeonarmy.ocheclub.preview`, can stay installed alongside it with its own match history. The production application ID is `dk.pigeonarmy.ocheclub`.
+**Oche Club Preview 2** (1.0.34, version code 36) uses the application ID `dk.pigeonarmy.ocheclub.preview2`. Updating from Preview 2 version 1.0.33 keeps saved games and match history. The original Preview, `dk.pigeonarmy.ocheclub.preview`, can stay installed alongside it with its own match history. The production application ID is `dk.pigeonarmy.ocheclub`.
 
 The public Preview 2 signing certificate fingerprint is in `android/preview2-signing-cert.sha256`. Keep the private key and its backup outside Git, and use the same key for updates. Regular CI builds use a temporary debug key. Versioned downloads require the pinned Preview 2 certificate.
 

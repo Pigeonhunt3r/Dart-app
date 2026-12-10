@@ -804,6 +804,15 @@ try{
      await click('#calculator');
      assert.equal(await cdp.evaluate("document.querySelector('.calculator-bulls').nextElementSibling.classList.contains('board-container')"),true);
      await click('#calculator-bullseye');await click('#calculator-done');
+     if(versionCode>=36){
+      const savedVisit=await cdp.evaluate('window.OcheGameStore.load()');
+      await click('#calculator');await click('#calculator-done');
+      await until(()=>cdp.evaluate("!document.querySelector('.calculator-dialog[open]')"),'Confirming existing darts must close the calculator.');
+      assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),savedVisit,'Confirming existing darts must not write an Undo entry.');
+     }
+    }else if(versionCode>=36&&round===9){
+     await click('[data-hit="25"]');await click('[data-hit="25"]');await click('#add-dart');
+     assert.deepEqual(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.darts[0]'),{n:25,m:1},'Repeated Bull 25 taps must stay Bull 25.');
     }else{await click('[data-hit="bullseye"]');await click('#add-dart');}
    }
    await click('#next');
@@ -811,7 +820,7 @@ try{
    if(round===6)assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.players[0].score'),65,'The Triple house rule must add 50, not halve 15.');
   }
   await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner'))"),'Halve-it did not finish after Bull.');
-  assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.players[0].score'),66);
+  assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).game.players[0].score'),versionCode>=36?41:66);
   assert.equal(await cdp.evaluate('JSON.parse(window.OcheGameStore.load()).matches.at(-1).options.bullseyeOnTriple'),true);
   await click('#end-session');
   stage='Cricket successful-dart averages';

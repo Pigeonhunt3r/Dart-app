@@ -146,17 +146,35 @@ await page.locator('#calculator').click();
 for(const[n,m]of [[20,3],[19,3],[12,2]])await page.locator(`[data-board-n="${n}"][data-board-m="${m}"]`).click();
 await page.locator('#calculator-done').click();await page.locator('.winner').waitFor();
 data=await saved();assert.deepEqual(data.game.winner,[0]);assert.equal(data.game.active,0);assert.equal(data.game.players[0].score,0);
+await page.locator('#undo').click();
+for(let dart=0;dart<3;dart++)await throwHit(page,20,3);
+assert.equal((await saved()).game.players[0].score,141,'The third-dart bust cancels the first two hits.');
+assert.equal(await page.locator('#hit-total').innerText(),'0');
+assert.match(await page.locator('.turn-message').innerText(),/Bust/);
+await page.reload();await page.locator('#hits-tab').click();assert.equal(await page.locator('#hit-total').innerText(),'0');
 // All modes can finish an untouched turn; missed-turn rules still apply.
 for(const mode of ['x01','cricket','cutthroat','around','clock','shanghai','halve','countup','baseball','killer','elimination','golf']){
  await page.evaluate(()=>sessionStorage.removeItem('game'));await page.reload();
  await page.locator(`[data-mode="${mode}"]`).click();
  await page.locator('[name=player]').nth(0).fill('Alex');await page.locator('[name=player]').nth(1).fill('Bo');
  await page.locator('.start-button').click();const before=await saved();
+ if(mode==='baseball'){
+  await throwHit(page,1,3);const recorded=await saved();
+  await page.locator('#calculator').click();await page.locator('[data-board-n="1"][data-board-m="2"]').click();
+  await page.locator('#calculator-undo').click();await page.locator('#calculator-done').click();
+  assert.deepEqual(await saved(),recorded,'Undoing all draft hits must not add another saved action.');
+  await page.locator('#undo').click();assert.deepEqual(await saved(),before);
+ }
  await page.locator('#calculator').click();await page.locator('#calculator-done').click();
  assert.equal((await saved()).game.active,mode==='x01'?1:0);
  assert.equal((await saved()).history.length,1);
  assert.equal((await saved()).game.players[0].score,before.game.players[0].score);
  assert.deepEqual((await saved()).game.players[0].marks,before.game.players[0].marks);
+ if(mode!=='x01'){
+  const recorded=await saved();
+  await page.locator('#calculator').click();await page.locator('#calculator-done').click();
+  assert.deepEqual(await saved(),recorded,'Confirming a visit already recorded must not consume Undo.');
+ }
  await page.locator('#undo').click();assert.deepEqual(await saved(),before);
  if(mode==='countup'){
   await throwHit(page,20,3);await page.locator('#score-tab').click();

@@ -60,9 +60,10 @@ export function target(g){
  if(g.mode==='killer')return 'D'+g.players[g.active].target;
  return null;
 }
+export const isBust=state=>Boolean(state.message?.startsWith('Bust!')||state.darts?.some(dart=>dart.bust));
 export function gameMessage(state){
  if(state.winner!==null)return t(state.winner.length===1?'{players} wins!':'{players} win!',{players:state.winner.map(i=>state.players[i].name).join(' & ')});
- if(state.message?.startsWith('Bust!')||state.darts?.some(dart=>dart.bust))return t('Bust! Points from this turn are cancelled.');
+ if(isBust(state))return t('Bust! Points from this turn are cancelled.');
  return state.message||'';
 }
 function finish(g,indices,finishDetail={kind:'darts',player:g.active,darts:structuredClone(g.darts)}){
@@ -147,11 +148,10 @@ export function endTurn(state){
 export function completeVisit(state){
  if(state.mode!=='x01'||state.winner!==null||!state.darts.length)return state;
  const player=state.players[state.active],before=state.turnStart?.[state.active]?.score??player.score;
- const bust=state.message?.startsWith('Bust!')||state.darts.some(dart=>dart.bust);
  let completed=state;
  while(completed.darts.length<3)completed=throwDart(completed,0,1);
  const next=endTurn(completed);
- next.lastVisit={player:state.active,name:player.name,score:player.score,total:before-player.score,bust:Boolean(bust)};
+ next.lastVisit={player:state.active,name:player.name,score:player.score,total:before-player.score,bust:isBust(state)};
  return next;
 }
 /** Around only needs the ring at its final Double/Triple stages. */

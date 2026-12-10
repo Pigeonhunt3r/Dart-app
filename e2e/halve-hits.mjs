@@ -38,7 +38,9 @@ async function bullVisit(method,n=25,m=2){
   await page.locator('#calculator-done').click();
  }else{
   assert.equal(await page.locator('[data-hit="bullseye"]').isEnabled(),true);
-  await page.locator(m===2?'[data-hit="bullseye"]':'[data-hit="25"]').click();await page.locator('#add-dart').click();
+  const field=page.locator(m===2?'[data-hit="bullseye"]':'[data-hit="25"]');
+  await field.click();await field.click();await page.locator('#add-dart').click();
+  assert.deepEqual((await saved()).game.darts[0],{n,m});
   await throwHit(page,0);await throwHit(page,0);
  }
 }

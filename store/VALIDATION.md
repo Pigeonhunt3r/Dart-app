@@ -1,5 +1,11 @@
 # Validation record
 
+## Preview 1.0.34 gameplay simulation
+
+The repeatable engine audit covers all 25 rulesets across the 12 games. It finishes 896 matches spanning every supported roster size and starter position, 420 shared-win matches, 42 early Shanghai wins and 600 seeded matches. It also checks stalled matches, 2,160 X01 checkout and manual-entry cases, 4,032 Around the World and Around the Doubles target attempts, and 3,213 round-specific scoring attempts.
+
+The browser audit finishes every game through both inline entry and the calculator. It checks the winner, archived result, reload and Undo on a phone viewport. The regressions cover Halve-it Bull 25 after repeated taps, X01 turn totals after a bust, Undo after confirming existing darts in the calculator, and out-of-play labels in Killer.
+
 ## Preview 1.0.27 Cricket win conditions
 
 New Cricket games default to **First to close**: any player wins immediately after closing every required row, regardless of points. **Scored Cricket** remains selectable and retains the highest-or-tied-score requirement. Both Classic and Extended targets support both rules. The current rule appears in setup, the match heading, live instructions and archived results. Rematches retain the rule; older games and completed records without it retain scored rules. Cut-throat's lowest-penalty condition is unchanged.

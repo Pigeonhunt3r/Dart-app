@@ -1,5 +1,5 @@
 import {t} from './i18n.js';
-import {gameMessage,points,target,cricketTargets,targetLabel,isExtendedAround,isExtendedCricket,halveHit} from './engine.js';
+import {gameMessage,isBust,points,target,cricketTargets,targetLabel,isExtendedAround,isExtendedCricket,halveHit} from './engine.js';
 
 const cricketLabel=targetLabel;
 const golfStrokes=(dart,hole)=>dart?.n===hole?({1:3,2:1,3:2}[dart.m]):5;
@@ -13,9 +13,9 @@ export function guidance(game){
   detail:t('Choose Rematch to play again with these settings, another mode with the same players, or End session.'),
   action:t('Rematch or another mode')
  };
- if(left===0&&game.mode==='x01')return {title:game.message?.startsWith('Bust!')?t('Bust — turn cancelled'):t('Turn complete'),target:t('Done'),detail:game.message?.startsWith('Bust!')?t('Scores are back where they were at the start of the turn. Press Done to move to the next player.'):t('Press Done to save this turn and move to the next player.'),action:t('Done')};
+ const bust=isBust(game);
+ if(left===0&&game.mode==='x01')return {title:bust?t('Bust — turn cancelled'):t('Turn complete'),target:t('Done'),detail:bust?t('Scores are back where they were at the start of the turn. Press Done to move to the next player.'):t('Press Done to save this turn and move to the next player.'),action:t('Done')};
  if(left===0){
-  const bust=game.message?.startsWith('Bust!')||game.darts.some(dart=>dart.bust);
   let detail=t('All three darts have been recorded. Press Next player to continue.');
   if(bust)detail=t('The whole turn was cancelled. Scores are back where they were at the start of the turn. Press Next player.');
   else if(game.mode==='golf')detail=t('Your last dart gives {result} for this hole. Press Next player to keep that result.',{result:strokeResult(golfStrokes(game.darts.at(-1),game.round))});
