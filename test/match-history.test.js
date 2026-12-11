@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,throwDart,throwAroundRing,endTurn,recordTotal,scoreAverage,hitAverage,cricketTargets} from '../src/engine.js';
 import {MAX_MATCHES,readMatchHistory,prepareMatchState} from '../src/match-history.js';
+import {readSavedState} from '../src/state-validation.js';
 
 const now=()=> '2026-10-31T12:34:56.000Z';
 function shanghai(id='first'){
@@ -151,13 +152,28 @@ test('an imported old result is marked as having an unknown finish date',()=>{
  assert.equal(readMatchHistory(saved.matches)[0].imported,true);
 });
 
-test('the newest 200 results are retained, without dropping an active match or mixing Undo states',()=>{
+test('Undo after reloading a win at the archive cap restores the displaced record in order',()=>{
  let matches=[];
  for(let i=0;i<MAX_MATCHES+5;i++)matches=prepareMatchState(matches,null,shanghai(String(i)),{now}).matches;
  assert.equal(matches.length,MAX_MATCHES);assert.equal(matches[0].id,'5');assert.equal(matches.at(-1).id,'204');
  assert.deepEqual(readMatchHistory(matches),matches);
- const active=createGame('around',['A']);
- const saved=prepareMatchState(matches,null,active);assert.equal(saved.game.winner,null);assert.equal(saved.matches.length,MAX_MATCHES);
+ const next=shanghai('current');
+ const beforeWin=throwDart(throwDart({...createGame('shanghai',['Ana <3>','Bø']),matchId:next.matchId},1),1,2);
+ const won=prepareMatchState(matches,beforeWin,next,{now});
+ assert.deepEqual(won.matches,[...matches.slice(1),won.matches.at(-1)]);
+ const reloaded=readSavedState(JSON.stringify({version:1,...won,history:[beforeWin]}));
+ assert.equal(reloaded.damaged,false);
+ const undone=prepareMatchState(reloaded.matches,reloaded.game,reloaded.history.at(-1),{now});
+ assert.deepEqual(undone.matches,matches);
+ assert.equal(undone.game.historyRecorded,false);
+ assert.equal(undone.game.evictedMatch,undefined);
+ assert.deepEqual(prepareMatchState(undone.matches,undone.game,next,{now}),won);
+
+ const cleared=prepareMatchState([],won.game,won.game,{now});
+ assert.equal(cleared.game.evictedMatch,undefined);
+ const undoneAfterClear=prepareMatchState(cleared.matches,cleared.game,beforeWin,{now});
+ assert.deepEqual(undoneAfterClear.matches,[]);
+ assert.deepEqual(prepareMatchState([],undoneAfterClear.game,next,{now}).matches,[won.matches.at(-1)]);
 });
 
 test('old, malformed and duplicate archive entries cannot break the history screen',()=>{

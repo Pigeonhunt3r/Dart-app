@@ -66,12 +66,24 @@ export function readMatchHistory(value){
 export function prepareMatchState(records,previous,next,{now=()=>new Date().toISOString(),newId=matchId,imported=false}={}){
  if(!next)return {game:null,matches:records};
  const game={...next,matchId:next.matchId||previous?.matchId||newId()};
- if(game.winner===null){
-  // Correcting a winning dart with Undo also retracts that result.
-  return {game:{...game,historyRecorded:false},matches:records.filter(record=>record.id!==game.matchId)};
+ // A cleared result must stay out of history, including any result it displaced.
+ if(game.winner!==null&&game.historyRecorded){
+  if(game.evictedMatch&&!records.some(record=>record.id===game.matchId))delete game.evictedMatch;
+  return {game,matches:records};
  }
- // This marker also prevents cleared history from returning after a restart.
- if(game.historyRecorded)return {game,matches:records};
- const matches=[...records.filter(record=>record.id!==game.matchId),result(game,game.matchId,now(),{imported})].slice(-MAX_MATCHES);
- return {game:{...game,historyRecorded:true},matches};
+ const matches=records.filter(record=>record.id!==game.matchId);
+ delete game.evictedMatch;
+ if(game.winner===null){
+  if(previous?.matchId===game.matchId&&matches.length<records.length&&previous.evictedMatch){
+   const [evicted]=readMatchHistory([previous.evictedMatch]);
+   if(evicted&&evicted.id!==game.matchId&&!matches.some(record=>record.id===evicted.id))matches.unshift(evicted);
+  }
+  game.historyRecorded=false;
+  return {game,matches};
+ }
+ matches.push(result(game,game.matchId,now(),{imported}));
+ // Keep the evicted result with the active game for as long as Undo can restore it.
+ if(matches.length>MAX_MATCHES)game.evictedMatch=matches.at(-MAX_MATCHES-1);
+ game.historyRecorded=true;
+ return {game,matches:matches.slice(-MAX_MATCHES)};
 }

@@ -25,9 +25,13 @@ function commitState(nextGame,nextHistory,nextMatches=matches,archiveOptions){
  catch{storageWarning=t('Your change could not be saved. Please try again.');return false;}
  game=prepared.game;matches=prepared.matches;history=nextHistory;if(changed)resetEntry();if(!game)continuingGroup=null;storageWarning='';return true;
 }
+function matchesLeavingGame(){
+ if(!game?.winner||game.historyRecorded)return matches;
+ return prepareMatchState(matches,game,game,{imported:true}).matches;
+}
 function startMatch(mode,names,options,starter,error){
  try{
-  if(!commitState(newMatch(mode,names,options,starter),[])){
+  if(!commitState(newMatch(mode,names,options,starter),[],matchesLeavingGame())){
    error.textContent=storageWarning;
    return false;
   }
@@ -173,7 +177,7 @@ function showStarterChooser(names,start,opener,shuffledStarter=null){
  dialog.showModal();
 }
 function endSession(redrawOnFailure=true){
- if(!commitState(null,[])){if(redrawOnFailure){if(screen==='home')landing();else render();}return false;}
+ if(!commitState(null,[],matchesLeavingGame())){if(redrawOnFailure){if(screen==='home')landing();else render();}return false;}
  resetEntry();filter=t('All');showRules=false;landing();window.scrollTo(0,0);return true;
 }
 /** App-styled confirmation, with cancellation as the safe default action. */
@@ -465,7 +469,8 @@ function matchHistory(){
  dialog.onclose=()=>{dialog.remove();if(opener?.isConnected)opener.focus({preventScroll:true});};
  dialog.querySelector('#history-search').oninput=draw;
  dialog.querySelector('#clear-history').onclick=()=>confirmAction({title:t('Clear match history?'),description:t('This deletes completed matches. Your current game is kept.'),accept:t('Clear history'),cancel:t('Keep history'),destructive:true,onConfirm:()=>{
-  if(!commitState(game,history,[]))return false;
+  const keptGame=game?.winner&&!game.historyRecorded?{...game,historyRecorded:true}:game;
+  if(!commitState(keptGame,history,[]))return false;
   draw();return true;
  }});
 }
@@ -479,11 +484,14 @@ function languageSettings(){
 }
 
 function about(){
- const dialog=document.createElement('dialog');dialog.innerHTML=`<div class="dialog-heading"><h2>Oche Club</h2><button class="secondary" id="close-about" aria-label="${t("Close")}">✕</button></div><p class="eyebrow about-version">VERSION 1.0.34 · ${t("PLAY AT THE SAME BOARD")}</p><h3>${t("Your game stays with you")}</h3><p>${t("No ads, accounts, subscriptions or in-app purchases. Games and names stay on this device. The app sends us no information and uses no analytics or advertising tools.")}</p><h3>${t("Privacy and your data")}</h3><p>${t("Player names, your current game, undo history and completed matches are stored on this device. Do not use sensitive information as player names. Data is not synced to other devices. Delete it below or clear the app’s storage in Android settings. Uninstalling also removes the app’s local data.")}</p><p id="privacy-error" role="alert"></p><button class="secondary" id="clear-data">${t("Delete all saved data")}</button><p class="muted">${t("Local rules vary. See the rulebook for the variants we use. Barlow Condensed and DM Sans are used under the SIL Open Font License.")}</p>`;
+ const dialog=document.createElement('dialog');dialog.innerHTML=`<div class="dialog-heading"><h2>Oche Club</h2><button class="secondary" id="close-about" aria-label="${t("Close")}">✕</button></div><p class="eyebrow about-version">VERSION 1.0.35 · ${t("PLAY AT THE SAME BOARD")}</p><h3>${t("Your game stays with you")}</h3><p>${t("No ads, accounts, subscriptions or in-app purchases. Games and names stay on this device. The app sends us no information and uses no analytics or advertising tools.")}</p><h3>${t("Privacy and your data")}</h3><p>${t("Player names, your current game, undo history and completed matches are stored on this device. Do not use sensitive information as player names. Data is not synced to other devices. Delete it below or clear the app’s storage in Android settings. Uninstalling also removes the app’s local data.")}</p><p id="privacy-error" role="alert"></p><button class="secondary" id="clear-data">${t("Delete all saved data")}</button><p class="muted">${t("Local rules vary. See the rulebook for the variants we use. Barlow Condensed and DM Sans are used under the SIL Open Font License.")}</p>`;
  app.append(dialog);dialog.showModal();dialog.querySelector('#close-about').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.querySelector('#clear-data').onclick=()=>confirmAction({title:t('Delete saved data?'),description:t('This removes the saved game, player names, undo history and match history from this device.'),accept:t('Delete data'),cancel:t('Keep data'),destructive:true,onConfirm:()=>{if(!commitState(null,[],[]))return false;dialog.close();landing();return true;}});
 }
 window.ocheClubBack=()=>{const d=[...document.querySelectorAll('dialog[open]')].at(-1);if(d){d.close();return true;}if(screen==='setup'){landing();return true;}if(screen==='home'&&continuingGroup){returnToMatch();return true;}if(typeof window.OcheApp?.close==='function'){confirmCloseApp();return true;}return false;};
 function render(){if(game)gameView();else landing();}
 // Archive a completed game from an older app once; active old games keep playing.
-if(!storageWarning&&game&&game.winner!==null&&!game.historyRecorded)commitState(game,history,matches,{imported:true});
+if(game?.winner&&!game.historyRecorded){
+ const recoveryWarning=storageWarning;
+ if(commitState(game,history,matches,{imported:true}))storageWarning=recoveryWarning;
+}
 render();

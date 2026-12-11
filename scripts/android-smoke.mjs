@@ -254,11 +254,14 @@ try{
   assert.match(android('shell','pm','path',earlierApp.id),/package:/);
  }
  // Only the signed Preview release can replace the prior signed Preview in place.
+ const previousPreview={
+  'OcheClub-1.0.32-preview.apk':'downloads/v1.0.31-alpha.1/OcheClub-1.0.31-preview.apk',
+  'OcheClub-1.0.35-preview.apk':'downloads/v1.0.34-alpha.1/OcheClub-1.0.34-preview.apk'
+ }[path.basename(apk)];
  let savedBeforeUpgrade;
- if(versionCode===34&&path.basename(apk)==='OcheClub-1.0.32-preview.apk'){
+ if(packageName==='dk.pigeonarmy.ocheclub.preview2'&&previousPreview){
   stage='previous Preview 2';
-  const previousPreview=path.resolve('downloads/v1.0.31-alpha.1/OcheClub-1.0.31-preview.apk');
-  assert.match(android('install','-r',previousPreview),/Success/);
+  assert.match(android('install','-r',path.resolve(previousPreview)),/Success/);
   launch();await connectWebView();
   await until(()=>cdp.evaluate("document.querySelectorAll('.game-card').length===12"),'Previous Preview did not open on the isolated emulator.');
   await click('[data-mode="shanghai"]');await typePlayers(['Player 1','Player 2']);

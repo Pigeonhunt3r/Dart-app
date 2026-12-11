@@ -1,5 +1,13 @@
 # Validation record
 
+## Preview 1.0.35 second gameplay audit
+
+On a phone viewport, 50 selected visits across all 25 rulesets were replayed inline, through the calculator, and by starting inline and switching to the calculator after reloading. All 150 runs agreed on the saved game, scores, winner and any archive entry. The calculator checks also verify that draft changes and a draft Undo leave the saved game untouched until Done.
+
+History regressions cover Undo at the 200-match limit, including a failed write and reload. A valid older result can be archived when its Undo data is partly damaged. If the startup write fails temporarily, ending the session or starting another game archives that result in the same save. Clearing history after a failed import keeps the completed scoreboard and still clears the archive across a reload.
+
+The tagged Android smoke test finishes a Shanghai match on Preview 2 version 1.0.34 before installing version 1.0.35 over it. It compares the complete saved state and reopens the closest-to-Bull chooser from the retained result on Android 15 and 16.
+
 ## Preview 1.0.34 gameplay simulation
 
 The repeatable engine audit covers all 25 rulesets across the 12 games. It finishes 896 matches spanning every supported roster size and starter position, 420 shared-win matches, 42 early Shanghai wins and 600 seeded matches. It also checks stalled matches, 2,160 X01 checkout and manual-entry cases, 4,032 Around the World and Around the Doubles target attempts, and 3,213 round-specific scoring attempts.

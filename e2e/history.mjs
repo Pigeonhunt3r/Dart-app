@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {throwHit,enterScore,finishVisit,rematchInPlayerOrder,chooseAnotherModeInPlayerOrder} from './controls.mjs';
 import {LANGUAGES,translate} from '../src/i18n.js';
+import {MAX_MATCHES} from '../src/match-history.js';
 
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
 const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3000';
@@ -131,15 +132,62 @@ for(const {code} of LANGUAGES){
 // original finish date was never tracked, so the UI must not invent one.
 const legacy=structuredClone(fixture);delete legacy.matches;delete legacy.game.matchId;delete legacy.game.historyRecorded;
 for(const state of legacy.history){delete state.matchId;delete state.historyRecorded;}
+legacy.history.push({damaged:true});
 const oldPage=await browser.newPage({locale:'en-US'});
 oldPage.on('pageerror',error=>errors.push(error.message));
 await oldPage.addInitScript(legacy=>{if(!localStorage.getItem('legacy-imported')){localStorage.setItem('dartclub',JSON.stringify(legacy));localStorage.setItem('legacy-imported','yes');}},legacy);
 await oldPage.goto(base);await oldPage.locator('.winner').waitFor();
+assert.match(await oldPage.locator('.storage-warning').innerText(),/Some saved game data could not be recovered/);
 assert.equal(await oldPage.evaluate(()=>JSON.parse(localStorage.getItem('dartclub')).matches.length),1);
 await oldPage.locator('#match-history').click();assert.equal(await oldPage.locator('.history-date-unknown').innerText(),'Date unavailable');
 const imported=await oldPage.evaluate(()=>localStorage.getItem('dartclub'));await oldPage.reload();await oldPage.locator('.winner').waitFor();
 assert.equal(await oldPage.evaluate(()=>localStorage.getItem('dartclub')),imported);
+await oldPage.locator('#end-session').click();await oldPage.reload();await oldPage.locator('#match-history').click();
+assert.equal(await oldPage.locator('.history-card').count(),1);
 await oldPage.context().close();
+
+// After a rejected import write, retry when leaving the result or discard it when clearing history.
+const olderMatches=fixture.matches.slice(0,-1);
+for(const action of ['end','switch','clear']){
+ const pending={...legacy,matches:olderMatches};
+ await page.evaluate(pending=>sessionStorage.setItem('native-game',JSON.stringify(pending)),pending);
+ await fail(true);await page.reload();await page.locator('.winner').waitFor();
+ assert.match(await page.locator('.storage-warning').innerText(),/could not be saved/);
+ assert.deepEqual(await saved(),pending);
+ await fail(false);
+ if(action==='clear'){
+  await openHistory();await page.locator('#clear-history').click();await page.locator('#confirm-accept').click();
+  assert.deepEqual((await saved()).matches,[]);
+  assert.deepEqual((await saved()).game.winner,legacy.game.winner);
+  await page.reload();await page.locator('.winner').waitFor();
+  assert.deepEqual((await saved()).matches,[]);
+ }else{
+  if(action==='end')await page.locator('#end-session').click();
+  else{
+   await chooseAnotherModeInPlayerOrder(page);await page.locator('[data-mode=golf]').click();await page.locator('.start-button').click();
+  }
+  const recovered=await saved();
+  assert.equal(recovered.game?.mode,action==='end'?undefined:'golf');
+  assert.deepEqual(recovered.matches.slice(0,-1),olderMatches);
+  assert.equal(recovered.matches.length,olderMatches.length+1);
+  assert.equal(recovered.matches.at(-1).imported,true);
+  assert.deepEqual(recovered.matches.at(-1).winningFinish,legacy.game.winningFinish);
+ }
+}
+
+// Undo at the archive cap restores the displaced record after a reload and failed save.
+const capped=Array.from({length:MAX_MATCHES},(_,index)=>({...fixture.matches[0],id:`capped-${index}`}));
+await page.evaluate(matches=>sessionStorage.setItem('native-game',JSON.stringify({version:1,game:null,history:[],matches})),capped);
+await page.reload();await start('shanghai');await winShanghai();
+const winAtCap=await saved();
+assert.equal(winAtCap.matches.length,MAX_MATCHES);
+assert.equal(winAtCap.matches[0].id,capped[1].id);
+await page.reload();await page.locator('.winner').waitFor();
+await fail(true);await page.locator('#undo').click();
+assert.deepEqual(await saved(),winAtCap);
+await fail(false);await page.locator('#undo').click();
+assert.deepEqual((await saved()).matches,capped);
+assert.equal((await saved()).game.winner,null);
 
 // Cricket results, including zero-point wins, survive reload and session ending.
 for(const cricketVariant of ['classic','extended'])for(const method of ['inline','calculator']){
@@ -209,5 +257,5 @@ for(const cricketVariant of ['classic','extended'])for(const method of ['inline'
  await page.locator('#end-session').click();await openHistory();assert.equal(await page.locator('.history-card').count(),1);await page.locator('#close-history').click();
 }
 assert.deepEqual(errors,[]);
-console.log('Match history checks passed: atomic completion/retry, dates, escaped names, search, Undo, rematch, cross-mode/calculator results, exact averages, ties, reload, privacy deletion, durable history-only deletion, retained draft input and six-language offline/mobile layouts.');
+console.log('Match history checks passed: atomic completion/retry, dates, escaped names, search, Undo at the 200-match limit, legacy result recovery, rematch, cross-mode/calculator results, exact averages, ties, reload, privacy deletion, durable history-only deletion, retained draft input and six-language offline/mobile layouts.');
 await browser.close();
