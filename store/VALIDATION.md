@@ -1,5 +1,11 @@
 # Validation record
 
+## Preview 1.0.36 bot opponent
+
+Deterministic simulations finish legal bot matches across all 25 rulesets and verify the saved winner and finish. The mobile browser suite covers named setup, shuffled starter, randomized visits, failed-save retry, Undo, reload, rematch, switching games with the bot, and a bot checkout recorded in match history while offline.
+
+The Android smoke test plays a Count Up visit against an actual bot in WebView. It compares the bot's recorded darts with its score, reopens the match after a process stop, and verifies that Undo restores the previous human scoring state.
+
 ## Preview 1.0.35 second gameplay audit
 
 On a phone viewport, 50 selected visits across all 25 rulesets were replayed inline, through the calculator, and by starting inline and switching to the calculator after reloading. All 150 runs agreed on the saved game, scores, winner and any archive entry. The calculator checks also verify that draft changes and a draft Undo leave the saved game untouched until Done.

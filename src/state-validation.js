@@ -25,10 +25,11 @@ function validDart(dart){
 
 function validGame(game){
  if(!object(game)||!modes.has(game.mode)||!object(game.options))return false;
- const {players,darts,winner,turnStart,lastVisit}=game;
+ const {players,darts,winner,turnStart,lastVisit,lastBotVisit}=game;
  if(!Array.isArray(players)||!within(players.length,1,8)||!players.every(validPlayer))return false;
  if(['killer','elimination','cutthroat'].includes(game.mode)&&players.length<2)return false;
  if(game.mode==='killer'&&!players.some(player=>player.lives>0))return false;
+ if(game.vsBot!==undefined&&(game.vsBot!==true||players.length!==2))return false;
  if(!within(game.active,0,players.length-1)||!within(game.round,1,ROUND_LIMITS[game.mode]??Number.MAX_SAFE_INTEGER))return false;
  if(game.starter!==undefined&&!within(game.starter,0,players.length-1))return false;
  if(!Array.isArray(darts)||darts.length>3||!darts.every(validDart))return false;
@@ -38,6 +39,7 @@ function validGame(game){
  if(game.matchId!==undefined&&(typeof game.matchId!=='string'||!game.matchId))return false;
  if(game.historyRecorded!==undefined&&typeof game.historyRecorded!=='boolean')return false;
  if(lastVisit!=null&&(!object(lastVisit)||typeof lastVisit.name!=='string'||!Number.isSafeInteger(lastVisit.score)||!Number.isSafeInteger(lastVisit.total)))return false;
+ if(lastBotVisit!==undefined&&(!game.vsBot||!object(lastBotVisit)||typeof lastBotVisit.bust!=='boolean'||!Array.isArray(lastBotVisit.darts)||lastBotVisit.darts.length>3||!lastBotVisit.darts.every(validDart)))return false;
  return game.message===undefined||typeof game.message==='string';
 }
 

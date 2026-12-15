@@ -266,5 +266,15 @@ dialog{width:calc(100% - 32px);max-width:570px;max-height:calc(100dvh - 36px);pa
 .setup-starter{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:16px 0}
 .setup-starter[hidden]{display:none}
 .setup-starter>p{margin:0;color:var(--accent);font-weight:700;overflow-wrap:anywhere;min-width:0}
+#setup-form [hidden]{display:none}
+.bot-option{
+ display:flex;align-items:center;gap:12px;min-height:48px;margin:16px 0 10px;padding:10px 12px;
+ border:1px solid var(--border);border-radius:11px;background:var(--field);color:var(--ink);
+ font-size:15px;letter-spacing:0;cursor:pointer;
+}
+.bot-option>input{
+ flex:none;width:21px;height:21px;min-height:0;margin:0;padding:0;
+ accent-color:var(--accent);cursor:pointer;
+}
 .history-finish{overflow-wrap:anywhere}
 .history-finish strong{display:block;color:var(--ink);margin-bottom:3px}

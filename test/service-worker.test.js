@@ -30,6 +30,7 @@ test('activating a PWA update leaves other installations on the same origin cach
  const firstCache=[...entries.keys()].find(name=>name.includes(encodeURIComponent(first)));
  assert.ok(firstCache);
  assert.ok(entries.get(firstCache).includes('./src/state-validation.js'));
+ assert.ok(entries.get(firstCache).includes('./src/bot.js'));
  await activate(second,worker);
  const secondCache=[...entries.keys()].find(name=>name.includes(encodeURIComponent(second)));
  assert.ok(secondCache);

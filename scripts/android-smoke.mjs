@@ -895,6 +895,28 @@ try{
   console.log('Native Cricket second-player win passed: real two-player game, first closure wins despite a lower score, calculator completion, correct history, Undo/replay, rematch rule and process-death persistence.');
   if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,'\nVersionCode 29: player 2 wins a complete first-to-close Cricket match despite a lower point total, with calculator completion, correct history, Undo/replay, rematch rules and process-death persistence.\n');
  }
+ if(versionCode>=38){
+  stage='solo play against the bot';
+  await click('[data-mode="countup"]');await click('#play-bot');await typePlayers(['Alex']);
+  assert.equal(await cdp.evaluate("document.querySelectorAll('[name=player]:enabled').length"),1);
+  await click('.start-button');await hitDart(20);
+  const before=await cdp.evaluate('JSON.parse(window.OcheGameStore.load())');
+  await click('#next');
+  await until(()=>cdp.evaluate("Boolean(document.querySelector('#bot-last-visit'))"),'The app must play and show the bot\'s turn automatically.');
+  const completed=await cdp.evaluate('JSON.parse(window.OcheGameStore.load())');
+  assert.equal(completed.game.vsBot,true);
+  assert.equal(completed.game.active,0);
+  assert.equal(completed.game.players[0].score,20);
+  assert.equal(completed.game.lastBotVisit.darts.length,3);
+  const botScore=completed.game.lastBotVisit.darts.reduce((total,dart)=>total+dart.n*dart.m,0);
+  assert.equal(completed.game.players[1].score,botScore);
+  assert.equal(completed.history.length,before.history.length+1);
+  closeWebView();android('shell','am','force-stop',packageName);launch();await connectWebView();
+  assert.deepEqual(await cdp.evaluate('JSON.parse(window.OcheGameStore.load())'),completed);
+  await click('#undo');
+  assert.deepEqual(await cdp.evaluate('JSON.parse(window.OcheGameStore.load())'),before);
+  console.log('Native bot play passed: one human name, automated visit with three real darts, return to the human, process-death persistence and Undo.');
+ }
  console.log('Native Android smoke passed: install, same-key reinstall, launch, 12-game UI, dartboard Done, undo, numeric score, repeated-tap exact dart entry and process-death persistence.');
 }catch(error){
  let web;

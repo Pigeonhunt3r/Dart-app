@@ -3,6 +3,7 @@ import {guidance} from './guidance.js';
 import {createGameStorage} from './storage.js';
 import {matchId,prepareMatchState} from './match-history.js';
 import {MAX_UNDO,readSavedState} from './state-validation.js';
+import {BOT_NAME,isBotTurn,playBotTurn} from './bot.js';
 import {MODES,createGame,throwDart,endTurn,completeVisit,throwAroundRing,scoreAverage,hitAverage,target,dartLabel,checkout,checkoutOptions,recordTotal,bustTurn,points,gameMessage,isBust,cricketTargets,targetLabel,isExtendedCricket,isExtendedAround,isClosingCricket} from './engine.js';
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -10,6 +11,7 @@ const gameStorage=createGameStorage({nativeStore:window.OcheGameStore,webStore:{
 let screen='home';
 let game=null,history=[],matches=[],selected='x01',filter=t("All"),storageWarning='',showRules=false,continuingGroup=null;
 let inputMethod='total',entry={digits:'',addends:[],finish:'',dartsUsed:3,error:'',pending:null};
+let botTimer,pendingBotVisit=null;
 function resetEntry(){entry={digits:'',addends:[],finish:'',dartsUsed:3,error:'',pending:null};}
 function restoreGame(state){if(state?.options){if(state.mode==='halve'&&state.winner===null&&state.options.bullseyeOnTriple===undefined)state.options.bullseyeOnTriple=true;if(state.mode==='cricket'&&!state.options.cricketWin)state.options.cricketWin='points';if(state.mode==='around'&&!state.options.aroundVariant)state.options.aroundVariant='classic';if(['cricket','cutthroat'].includes(state.mode)&&!state.options.cricketVariant)state.options.cricketVariant='classic';}return state;}
 try{
@@ -17,21 +19,24 @@ try{
  matches=saved.matches;game=restoreGame(saved.game);history=saved.history.map(restoreGame);
  if(saved.damaged)storageWarning=t('Some saved game data could not be recovered.');
 }catch{storageWarning=t("Your saved game could not be loaded.");}
-function newMatch(mode,names,options,starter){return {...createGame(mode,names,options,starter),matchId:matchId(),historyRecorded:false};}
+function newMatch(mode,names,options,starter,vsBot){return {...createGame(mode,names,options,starter),matchId:matchId(),historyRecorded:false,...(vsBot?{vsBot:true}:{})};}
 function commitState(nextGame,nextHistory,nextMatches=matches,archiveOptions){
  const changed=nextGame!==game||nextHistory!==history;
  const prepared=prepareMatchState(nextMatches,game,nextGame,archiveOptions);
  try{gameStorage.write(prepared.game||prepared.matches.length?JSON.stringify({version:1,game:prepared.game,history:nextHistory,matches:prepared.matches}):null);}
  catch{storageWarning=t('Your change could not be saved. Please try again.');return false;}
- game=prepared.game;matches=prepared.matches;history=nextHistory;if(changed)resetEntry();if(!game)continuingGroup=null;storageWarning='';return true;
+ game=prepared.game;matches=prepared.matches;history=nextHistory;
+ if(changed){resetEntry();pendingBotVisit=null;}
+ if(!game)continuingGroup=null;
+ storageWarning='';return true;
 }
 function matchesLeavingGame(){
  if(!game?.winner||game.historyRecorded)return matches;
  return prepareMatchState(matches,game,game,{imported:true}).matches;
 }
-function startMatch(mode,names,options,starter,error){
+function startMatch(mode,names,options,starter,error,vsBot=false){
  try{
-  if(!commitState(newMatch(mode,names,options,starter),[],matchesLeavingGame())){
+  if(!commitState(newMatch(mode,names,options,starter,vsBot),[],matchesLeavingGame())){
    error.textContent=storageWarning;
    return false;
   }
@@ -59,39 +64,59 @@ function starterMessage(names,index){
  return t('{player} starts.',{player});
 }
 function setup(){
- screen='setup';const mode=MODES.find(m=>m.id===selected),names=continuingGroup?.names??['',''];
+ screen='setup';const mode=MODES.find(m=>m.id===selected);
+ const names=continuingGroup?.vsBot?[continuingGroup.names[0],'']:continuingGroup?.names??['',''];
+ const rosterHint=continuingGroup?t('Your players are ready. You can edit their names before starting.'):t('Enter a name for every player (at least one non-space character).');
  const starterControl=continuingGroup?`<div class="setup-starter" hidden><button type="button" class="secondary" id="choose-bull-starter" aria-haspopup="dialog">${t('Closest to Bull starts')}</button><p id="chosen-starter-result" role="status"></p></div>`:'';
  const shuffleControl=`<div class="setup-starter" hidden><button type="button" class="secondary" id="shuffle-starter" disabled>${t('Shuffle starter')}</button><p id="shuffle-starter-result" role="status"></p></div>`;
- shell(`<main class="setup"><button class="text-button back" id="back">← ${t('All games')}</button><p class="eyebrow">${t('GET READY FOR YOUR FIRST DART')}</p><h1>${mode.name}<span class="lime">.</span></h1><div class="setup-columns"><form id="setup-form" class="panel"><h2>${t('Who’s playing?')}</h2><p class="muted">${continuingGroup?t('Your players are ready. You can edit their names before starting.'):t('Enter a name for every player (at least one non-space character).')}</p>${starterControl}<div id="players">${names.map((name,index)=>playerField(index,name)).join('')}</div><button type="button" class="secondary" id="add-player">＋ ${t('Add player')}</button><button type="button" class="text-button" id="remove-player">${t('Remove last')}</button>${shuffleControl}${selected==='x01'?`<div class="options"><label>${t('STARTING SCORE')}<select id="start">${[301,501,701,1001].map(n=>`<option ${n===501?'selected':''}>${n}</option>`).join('')}</select></label><label>${t('FINISH')}<select id="out"><option value="double">${t('Double out')}</option><option value="straight">${t('Straight out')}</option></select></label></div>`:''}${selected==='around'?`<label class="variant-option">${t('RULE VARIANT')}<select id="around-variant"><option value="extended">${t('Extended: skips, Double, Triple, Bull')}</option><option value="classic">${t('Classic: 1–20, then Bull')}</option></select></label>`:''}${selected==='halve'?`<label class="variant-option">${t('RULE VARIANT')}<select id="halve-variant"><option value="house">${t('House: Bullseye also scores on Triple')}</option><option value="standard">${t('Standard: numbered triples only')}</option></select></label>`:''}${['cricket','cutthroat'].includes(selected)?`<label class="variant-option">${t('RULE VARIANT')}<select id="cricket-variant"><option value="extended">${t('Extended: numbers, Double, Triple, Bull')}</option><option value="classic">${t('Classic: numbers and Bull')}</option></select></label>`:''}${selected==='cricket'?`<label class="variant-option">${t('WIN CONDITION')}<select id="cricket-win-rule"><option value="close">${t('First to close')}</option><option value="points">${t('Scored Cricket')}</option></select></label><p class="input-hint">${t('First to close every row wins immediately. Points do not decide the winner.')} ${t('Scored Cricket also requires the highest or tied score.')}</p>`:''}${['killer','elimination','cutthroat'].includes(selected)?`<p class="input-hint">${t('This mode needs at least two players. Add another player to continue.')}</p>`:''}<p id="form-error" role="alert"></p><button class="primary start-button"><span id="start-label">${t('Start game')}</span> <span aria-hidden="true">→</span></button></form><aside class="panel rules-panel"><span class="game-icon">${modeIcon(mode.id)}</span><h2>${t('How to play')}</h2><p>${mode.rules}</p><p class="muted">${t('Your game saves automatically on this device. No account needed.')}</p></aside></div></main>`);
+ shell(`<main class="setup"><button class="text-button back" id="back">← ${t('All games')}</button><p class="eyebrow">${t('GET READY FOR YOUR FIRST DART')}</p><h1>${mode.name}<span class="lime">.</span></h1><div class="setup-columns"><form id="setup-form" class="panel"><h2>${t('Who’s playing?')}</h2><label class="bot-option"><input type="checkbox" id="play-bot" ${continuingGroup?.vsBot?'checked':''}><span>${t('Play against the bot')}</span></label><p class="muted" id="roster-hint">${rosterHint}</p>${starterControl}<div id="players">${names.map((name,index)=>playerField(index,name)).join('')}</div><button type="button" class="secondary" id="add-player">＋ ${t('Add player')}</button><button type="button" class="text-button" id="remove-player">${t('Remove last')}</button>${shuffleControl}${selected==='x01'?`<div class="options"><label>${t('STARTING SCORE')}<select id="start">${[301,501,701,1001].map(n=>`<option ${n===501?'selected':''}>${n}</option>`).join('')}</select></label><label>${t('FINISH')}<select id="out"><option value="double">${t('Double out')}</option><option value="straight">${t('Straight out')}</option></select></label></div>`:''}${selected==='around'?`<label class="variant-option">${t('RULE VARIANT')}<select id="around-variant"><option value="extended">${t('Extended: skips, Double, Triple, Bull')}</option><option value="classic">${t('Classic: 1–20, then Bull')}</option></select></label>`:''}${selected==='halve'?`<label class="variant-option">${t('RULE VARIANT')}<select id="halve-variant"><option value="house">${t('House: Bullseye also scores on Triple')}</option><option value="standard">${t('Standard: numbered triples only')}</option></select></label>`:''}${['cricket','cutthroat'].includes(selected)?`<label class="variant-option">${t('RULE VARIANT')}<select id="cricket-variant"><option value="extended">${t('Extended: numbers, Double, Triple, Bull')}</option><option value="classic">${t('Classic: numbers and Bull')}</option></select></label>`:''}${selected==='cricket'?`<label class="variant-option">${t('WIN CONDITION')}<select id="cricket-win-rule"><option value="close">${t('First to close')}</option><option value="points">${t('Scored Cricket')}</option></select></label><p class="input-hint">${t('First to close every row wins immediately. Points do not decide the winner.')} ${t('Scored Cricket also requires the highest or tied score.')}</p>`:''}${['killer','elimination','cutthroat'].includes(selected)?`<p class="input-hint" id="minimum-roster-hint">${t('This mode needs at least two players. Add another player to continue.')}</p>`:''}<p id="form-error" role="alert"></p><button class="primary start-button"><span id="start-label">${t('Start game')}</span> <span aria-hidden="true">→</span></button></form><aside class="panel rules-panel"><span class="game-icon">${modeIcon(mode.id)}</span><h2>${t('How to play')}</h2><p>${mode.rules}</p><p class="muted">${t('Your game saves automatically on this device. No account needed.')}</p></aside></div></main>`);
  $('#back').onclick=landing;
  const players=$('#players'),startButton=$('.start-button'),startLabel=$('#start-label');
+ const botOption=$('#play-bot'),addPlayer=$('#add-player'),removePlayer=$('#remove-player');
  const shuffle=$('#shuffle-starter'),shuffleResult=$('#shuffle-starter-result');
  const pickStarter=$('#choose-bull-starter'),chosenResult=$('#chosen-starter-result');
  const fields=()=>Array.from(players.querySelectorAll('[name=player]'));
- const readNames=()=>fields().map(field=>field.value.trim());
+ const readNames=()=>{
+  const roster=fields().filter(field=>!field.disabled).map(field=>field.value.trim());
+  if(botOption.checked)roster.push(BOT_NAME);
+  return roster;
+ };
+ const canChooseBull=()=>Boolean(pickStarter&&!botOption.checked&&fields().length>1);
  let chosenStarter=continuingGroup?.starter??null,shuffledStarter=null;
+ function updateOpponent(){
+  const vsBot=botOption.checked;
+  for(const field of fields().slice(1)){
+   field.disabled=vsBot;
+   field.parentElement.hidden=vsBot;
+  }
+  addPlayer.hidden=vsBot;
+  removePlayer.hidden=vsBot;
+  const minimumRoster=$('#minimum-roster-hint');
+  if(minimumRoster)minimumRoster.hidden=vsBot;
+  $('#roster-hint').textContent=vsBot?t('Enter your name.'):rosterHint;
+ }
  function updateStarterControls(){
-  const roster=fields();
-  const names=roster.map(field=>field.value.trim());
-  const multiplayer=roster.length>1;
-  const invalid=!multiplayer||roster.some(field=>!field.validity.valid);
+  const names=readNames();
+  const multiplayer=names.length>1;
+  const invalid=!multiplayer||fields().some(field=>!field.validity.valid);
   shuffle.parentElement.hidden=!multiplayer;
   shuffle.disabled=invalid;
   shuffleResult.textContent=starterMessage(names,shuffledStarter);
   if(pickStarter){
-   pickStarter.parentElement.hidden=!multiplayer;
+   pickStarter.parentElement.hidden=!canChooseBull();
    pickStarter.disabled=invalid;
    chosenResult.textContent=starterMessage(names,chosenStarter);
   }
-  const needsChoice=continuingGroup&&multiplayer&&chosenStarter===null;
+  const needsChoice=canChooseBull()&&chosenStarter===null;
   startLabel.textContent=t(needsChoice?'Choose starter':'Start game');
   if(needsChoice)startButton.setAttribute('aria-haspopup','dialog');
   else startButton.removeAttribute('aria-haspopup');
  }
  function resetStarter(){chosenStarter=null;shuffledStarter=null;updateStarterControls();}
+ botOption.onchange=()=>{updateOpponent();resetStarter();};
  shuffle.onclick=()=>{
   chosenStarter=null;
-  shuffledStarter=Math.floor(Math.random()*fields().length);
+  shuffledStarter=Math.floor(Math.random()*readNames().length);
   updateStarterControls();
  };
  if(pickStarter)pickStarter.onclick=()=>showStarterChooser(readNames(),starter=>{
@@ -100,9 +125,10 @@ function setup(){
   updateStarterControls();
  },pickStarter,shuffledStarter);
  players.oninput=resetStarter;
+ updateOpponent();
  updateStarterControls();
- $('#add-player').onclick=()=>{const count=players.children.length;if(count>=8)return;players.insertAdjacentHTML('beforeend',playerField(count));resetStarter();};
- $('#remove-player').onclick=()=>{if(players.children.length>1){players.lastElementChild.remove();resetStarter();}};
+ addPlayer.onclick=()=>{const count=players.children.length;if(count>=8)return;players.insertAdjacentHTML('beforeend',playerField(count));resetStarter();};
+ removePlayer.onclick=()=>{if(players.children.length>1){players.lastElementChild.remove();resetStarter();}};
  $('#setup-form').onsubmit=e=>{
   e.preventDefault();
   const roster=readNames();
@@ -114,8 +140,8 @@ function setup(){
    cricketWin:$('#cricket-win-rule')?.value,
    bullseyeOnTriple:$('#halve-variant')?.value!=='standard'
   };
-  const start=(starter,error)=>startMatch(mode.id,roster,options,starter,error);
-  if(continuingGroup&&roster.length>1&&chosenStarter===null)showStarterChooser(roster,start,e.submitter||startButton,shuffledStarter);
+  const start=(starter,error)=>startMatch(mode.id,roster,options,starter,error,botOption.checked);
+  if(canChooseBull()&&chosenStarter===null)showStarterChooser(roster,start,e.submitter||startButton,shuffledStarter);
   else start(chosenStarter??shuffledStarter??0,$('#form-error'));
  };
  window.scrollTo(0,0);if(showRules)rules(selected);
@@ -128,19 +154,21 @@ function returnToMatch(){continuingGroup=null;gameView();window.scrollTo(0,0);}
 function chooseAnotherMode(opener){
  const names=game.players.map(player=>player.name);
  const openModes=starter=>{
-  continuingGroup={names,starter};
+  continuingGroup={names,starter,vsBot:game.vsBot};
   filter=t('All');
   landing();
   window.scrollTo(0,0);
  };
- if(names.length>1)showStarterChooser(names,openModes,opener);
+ if(game.vsBot)openModes(game.starter??0);
+ else if(names.length>1)showStarterChooser(names,openModes,opener);
  else openModes(0);
 }
 function rematch(){
  const names=game.players.map(player=>player.name);
- const {mode,options}=game;
- const start=(starter,error)=>startMatch(mode,names,options,starter,error);
- if(names.length>1)showStarterChooser(names,start,$('#rematch'));
+ const {mode,options,vsBot}=game;
+ const start=(starter,error)=>startMatch(mode,names,options,starter,error,vsBot);
+ if(vsBot)start(game.starter??0,$('#rematch-error'));
+ else if(names.length>1)showStarterChooser(names,start,$('#rematch'));
  else start(0,$('#rematch-error'));
 }
 function showStarterChooser(names,start,opener,shuffledStarter=null){
@@ -211,6 +239,29 @@ function confirmCloseApp(){
 function missedVisit(state){let next=state;while(next.winner===null&&next.darts.length<3)next=throwDart(next,0,1);return next;}
 function saveVisit(next,redraw=true){const saved=push(game.mode==='x01'?completeVisit(next):next,redraw);if(saved&&game.mode==='x01')window.scrollTo(0,0);return saved;}
 function visitFeedback(){const visit=game.lastVisit;if(game.mode!=='x01'||!visit||game.winner!==null)return '';return `<p class="visit-feedback ${visit.bust?'bust-feedback':''}" id="visit-feedback" role="status">${esc(visit.bust?t('{player}: Bust. The turn was cancelled.',{player:visit.name}):t('{player} scored {points}. {remaining} remaining.',{player:visit.name,points:visit.total,remaining:visit.score}))}</p>`;}
+function botFeedback(){
+ const visit=game.lastBotVisit;
+ if(!visit)return '';
+ const darts=visit.darts.map(dartLabel).join(' → ');
+ const feedback=darts?t('Bot threw {darts}.',{darts}):t('Bust');
+ return `<p class="visit-feedback ${visit.bust?'bust-feedback':''}" id="bot-last-visit" role="status">${esc(feedback)}${visit.bust&&darts?' · '+t('Bust'):''}</p>`;
+}
+function submitBotVisit(){
+ const next=pendingBotVisit??playBotTurn(game);
+ // Undo returns to the last human action, without replaying the bot automatically.
+ if(!commitState(next,history))pendingBotVisit=next;
+ gameView();
+}
+function scheduleBotVisit(){
+ clearTimeout(botTimer);
+ if(!isBotTurn(game)||pendingBotVisit)return;
+ function takeTurn(){
+  if(screen!=='game'||!isBotTurn(game))return;
+  if($('dialog[open]'))botTimer=setTimeout(takeTurn,250);
+  else submitBotVisit();
+ }
+ botTimer=setTimeout(takeTurn,700);
+}
 function push(next,redraw=true){if(next===game)return false;const saved=commitState(next,[...history.slice(-(MAX_UNDO-1)),structuredClone(game)]);if(redraw)render();return saved;}
 function checkoutView(){
  if(game.mode!=='x01'||game.winner!==null)return '';
@@ -288,22 +339,28 @@ function totalEntryView(disabled){
 }
 function gameView(){
  const previousBoard=$('.cricket-scroll'),boardScroll=previousBoard?.scrollLeft||0;
- screen='game';const mode=MODES.find(m=>m.id===game.mode),p=game.players[game.active],currentTarget=target(game),won=game.winner!==null,finished=won||game.darts.length>=3;
+ screen='game';const mode=MODES.find(m=>m.id===game.mode),won=game.winner!==null,finished=won||game.darts.length>=3;
+ const botTurn=isBotTurn(game);
  const totalMode=['x01','countup'].includes(game.mode),showTotal=totalMode&&inputMethod==='total',allowTotal=totalMode&&game.darts.length===0&&!won;
  const variant=game.mode==='halve'?t(game.options.bullseyeOnTriple?'Bullseye on Triple':'Standard rules'):['around','cricket','cutthroat'].includes(game.mode)?((game.mode==='around'?isExtendedAround(game):isExtendedCricket(game))?t('Extended rules'):t('Classic rules')):'';
  const winRule=game.mode==='cricket'?' · '+cricketRule(game):'';
  const score=q=>['around','clock'].includes(game.mode)?q.progress-1:game.mode==='killer'?q.lives:q.score;
  const killerStatus=player=>`D${player.target} · ${player.lives===0?t('OUT'):`${player.killer?t('KILLER'):t('Hit your own double')} · ${'♥'.repeat(player.lives)}`}`;
- shell(`<main class="match" data-game-mode="${game.mode}"><div class="match-heading"><div><p class="eyebrow">${mode.name}${variant?' · '+variant:''}${winRule} · ${t('Round')} ${game.round}</p><h1>${won?t('Game over'):t('Game on')}<span class="lime">.</span></h1></div><div class="match-controls"><button class="secondary" id="match-rules"><span class="info-glyph" aria-hidden="true">i</span> ${t('Rules')}</button><button class="text-button" id="leave">${t('End game')}</button></div></div>
- ${won?`<section class="winner" role="status" tabindex="-1" aria-labelledby="winner-title"><span>✧</span><p class="eyebrow">${t('WELL PLAYED!')}</p><h2 id="winner-title">${esc(gameMessage(game))}</h2><div class="winner-actions"><button class="primary" id="rematch"${game.players.length>1?' aria-haspopup="dialog"':''}>${t('Rematch')} →</button><button class="secondary" id="another-mode">${t('Another mode with the same players')}</button><button class="secondary" id="end-session">${t('End session')}</button></div><p id="rematch-error" class="entry-error" role="alert"></p></section>`:''}
- <section class="match-score-strip" aria-label="${t('Player scores')}"><h2 class="score-strip-heading">${t('Player scores')}</h2>${game.players.map((q,i)=>`<div class="player-row ${i===game.active&&!won?'active-player':''} ${q.lives===0&&game.mode==='killer'?'eliminated':''}"><span class="avatar">${esc(q.name.slice(0,1).toUpperCase())}</span><div class="player-name"><b>${esc(q.name)}</b><small>${game.mode==='killer'?esc(killerStatus(q)):game.mode==='around'?`${t('Next:')} ${q.progress>(isExtendedAround(game)?23:21)?t('Done'):isExtendedAround(game)?({21:t('Double'),22:t('Triple'),23:'Bull'}[q.progress]??q.progress):q.progress===21?'Bull':q.progress}`:game.mode==='clock'?`${t('Next:')} ${q.progress>20?t('Done'):'D'+q.progress}`:i===game.active&&!won?t('Your turn'):t('Ready at the oche')}</small>${playerAverage(i)}</div><strong>${esc(score(q))}</strong></div>`).join('')}</section>${averagesInfo()}${visitFeedback()}<div class="match-grid"><section class="scoreboard panel"><div class="panel-title"><h2>${t('Scoreboard')}</h2><span>${game.players.length} ${t(game.players.length===1?'PLAYER':'PLAYERS')}</span></div>${['cricket','cutthroat'].includes(game.mode)?`<p class="cricket-scroll-hint">${t("Scroll to see all targets and players.")}</p><div class="cricket-scroll" tabindex="0" role="region" aria-label="${t("Cricket scoreboard")}"><table><caption>${t('Hits · x = 1, xx = 2, xxx = 3')}</caption><thead><tr><th>${t('Target')}</th>${game.players.map(q=>`<th>${esc(q.name)}</th>`).join('')}</tr></thead><tbody>${cricketTargets(game).map(n=>`<tr data-cricket-row="${n}"><th>${esc(targetLabel(n))}</th>${game.players.map(q=>`<td>${['–','x','xx','xxx'][q.marks[n]||0]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}<div class="match-info">${game.mode==='x01'?(game.options.doubleOut?t('Finish on a double'):t('Finish on any field')):esc(mode.description)}</div></section>
- <section class="panel input-panel">${guideView()}${checkoutView()}<div class="scoring-tools"><div><p class="eyebrow">${t('MAKE IT COUNT')}</p><h2>${t('Record your score')}</h2></div><button class="board-launch calculator-launch" id="calculator" aria-label="${t('Open dartboard calculator')}" title="${t('Open dartboard calculator')}" ${won?'disabled':''}>${boardIcon()}<span>${t('Dartboard')}</span></button></div>
+ const scoreInput=botTurn?pendingBotVisit?
+  `<button class="primary" id="retry-bot-turn">${t('Retry bot turn')}</button>`:
+  `<p class="visit-feedback" id="bot-turn" role="status">${t('Bot is throwing…')}</p>`:
+  `${guideView()}${checkoutView()}<div class="scoring-tools"><div><p class="eyebrow">${t('MAKE IT COUNT')}</p><h2>${t('Record your score')}</h2></div><button class="board-launch calculator-launch" id="calculator" aria-label="${t('Open dartboard calculator')}" title="${t('Open dartboard calculator')}" ${won?'disabled':''}>${boardIcon()}<span>${t('Dartboard')}</span></button></div>
  ${totalMode?`<div class="input-tabs" role="group" aria-label="${t('Scoring method')}"><button id="score-tab" class="${showTotal?'chosen':''}" aria-pressed="${showTotal}">${t('Number pad')}</button><button id="hits-tab" class="${!showTotal?'chosen':''}" aria-pressed="${!showTotal}">${t('Dart hits')}</button></div>`:''}
  <div class="dart-slots">${[0,1,2].map(i=>`<div class="dart-slot ${game.darts[i]?'filled':''}"><span>${t('DART')} ${i+1}</span><b>${game.darts[i]?(game.darts[i].bust?'—':esc(dartLabel(game.darts[i]))):'·'}</b></div>`).join('')}</div>
- ${showTotal?`${!allowTotal&&!won?`<p class="input-hint">${(game.mode==='x01'?t('Press Done to finish this turn, or use Dart hits for remaining darts.'):t('This turn is already recorded. Choose Next player, or use Dart hits for remaining darts.'))}</p>`:''}${totalEntryView(!allowTotal)}`:exactHitsView(finished)}
- <p class="turn-message" role="status">${esc(gameMessage(game))}</p><div class="turn-actions">${['x01','elimination'].includes(game.mode)?`<button class="secondary bust-button" id="bust" ${finished?'disabled':''}>${t('Bust')}</button>`:''}<button class="secondary" id="undo" ${history.length?'':'disabled'}>↶ ${t('Undo')}</button>${game.mode==='x01'?((!showTotal||game.darts.length)?`<button class="primary" id="finish-turn" ${won?'disabled':''}>${t('Done')} →</button>`:''):`<button class="primary" id="next" ${won?'disabled':''}>${game.darts.length<3?t('End turn'):t('Next player')} →</button>`}</div>${game.mode==='golf'?`<p class="input-hint">${t(' In Golf, you may stop after any dart.')}</p>`:''}</section></div></main>`);
+ ${showTotal?`${!allowTotal&&!won?`<p class="input-hint">${(game.mode==='x01'?t('Press Done to finish this turn, or use Dart hits for remaining darts.'):t('This turn is already recorded. Choose Next player, or use Dart hits for remaining darts.'))}</p>`:''}${totalEntryView(!allowTotal)}`:exactHitsView(finished)}`;
+ shell(`<main class="match" data-game-mode="${game.mode}"><div class="match-heading"><div><p class="eyebrow">${mode.name}${variant?' · '+variant:''}${winRule} · ${t('Round')} ${game.round}</p><h1>${won?t('Game over'):t('Game on')}<span class="lime">.</span></h1></div><div class="match-controls"><button class="secondary" id="match-rules"><span class="info-glyph" aria-hidden="true">i</span> ${t('Rules')}</button><button class="text-button" id="leave">${t('End game')}</button></div></div>
+ ${won?`<section class="winner" role="status" tabindex="-1" aria-labelledby="winner-title"><span>✧</span><p class="eyebrow">${t('WELL PLAYED!')}</p><h2 id="winner-title">${esc(gameMessage(game))}</h2><div class="winner-actions"><button class="primary" id="rematch"${game.players.length>1&&!game.vsBot?' aria-haspopup="dialog"':''}>${t('Rematch')} →</button><button class="secondary" id="another-mode">${t('Another mode with the same players')}</button><button class="secondary" id="end-session">${t('End session')}</button></div><p id="rematch-error" class="entry-error" role="alert"></p></section>`:''}
+ <section class="match-score-strip" aria-label="${t('Player scores')}"><h2 class="score-strip-heading">${t('Player scores')}</h2>${game.players.map((q,i)=>`<div class="player-row ${i===game.active&&!won?'active-player':''} ${q.lives===0&&game.mode==='killer'?'eliminated':''}"><span class="avatar">${esc(q.name.slice(0,1).toUpperCase())}</span><div class="player-name"><b>${esc(q.name)}</b><small>${game.mode==='killer'?esc(killerStatus(q)):game.mode==='around'?`${t('Next:')} ${q.progress>(isExtendedAround(game)?23:21)?t('Done'):isExtendedAround(game)?({21:t('Double'),22:t('Triple'),23:'Bull'}[q.progress]??q.progress):q.progress===21?'Bull':q.progress}`:game.mode==='clock'?`${t('Next:')} ${q.progress>20?t('Done'):'D'+q.progress}`:i===game.active&&!won&&!botTurn?t('Your turn'):t('Ready at the oche')}</small>${playerAverage(i)}</div><strong>${esc(score(q))}</strong></div>`).join('')}</section>${averagesInfo()}${visitFeedback()}${botFeedback()}<div class="match-grid"><section class="scoreboard panel"><div class="panel-title"><h2>${t('Scoreboard')}</h2><span>${game.players.length} ${t(game.players.length===1?'PLAYER':'PLAYERS')}</span></div>${['cricket','cutthroat'].includes(game.mode)?`<p class="cricket-scroll-hint">${t("Scroll to see all targets and players.")}</p><div class="cricket-scroll" tabindex="0" role="region" aria-label="${t("Cricket scoreboard")}"><table><caption>${t('Hits · x = 1, xx = 2, xxx = 3')}</caption><thead><tr><th>${t('Target')}</th>${game.players.map(q=>`<th>${esc(q.name)}</th>`).join('')}</tr></thead><tbody>${cricketTargets(game).map(n=>`<tr data-cricket-row="${n}"><th>${esc(targetLabel(n))}</th>${game.players.map(q=>`<td>${['–','x','xx','xxx'][q.marks[n]||0]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}<div class="match-info">${game.mode==='x01'?(game.options.doubleOut?t('Finish on a double'):t('Finish on any field')):esc(mode.description)}</div></section>
+ <section class="panel input-panel">${scoreInput}
+ <p class="turn-message" role="status">${esc(gameMessage(game))}</p><div class="turn-actions">${!botTurn&&['x01','elimination'].includes(game.mode)?`<button class="secondary bust-button" id="bust" ${finished?'disabled':''}>${t('Bust')}</button>`:''}<button class="secondary" id="undo" ${history.length?'':'disabled'}>↶ ${t('Undo')}</button>${botTurn?'':game.mode==='x01'?((!showTotal||game.darts.length)?`<button class="primary" id="finish-turn" ${won?'disabled':''}>${t('Done')} →</button>`:''):`<button class="primary" id="next" ${won?'disabled':''}>${game.darts.length<3?t('End turn'):t('Next player')} →</button>`}</div>${!botTurn&&game.mode==='golf'?`<p class="input-hint">${t(' In Golf, you may stop after any dart.')}</p>`:''}</section></div></main>`);
  const board=$('.cricket-scroll');if(board)board.scrollLeft=boardScroll;
- $('#calculator').onclick=calculator;
+ const openCalculator=$('#calculator');if(openCalculator)openCalculator.onclick=calculator;
+ const retryBot=$('#retry-bot-turn');if(retryBot)retryBot.onclick=submitBotVisit;
  const scoreTab=$('#score-tab'),hitsTab=$('#hits-tab');if(scoreTab)scoreTab.onclick=()=>{inputMethod='total';render();};if(hitsTab)hitsTab.onclick=()=>{inputMethod='hits';render();};
  document.querySelectorAll('[data-score-digit]').forEach(b=>b.onclick=()=>scoreDigit(b.dataset.scoreDigit));
  const scoreFinish=$('#score-finish');if(scoreFinish)scoreFinish.onchange=e=>{entry.finish=e.target.value;};
@@ -333,6 +390,7 @@ function gameView(){
   $('#another-mode').onclick=e=>chooseAnotherMode(e.currentTarget);$('#end-session').onclick=endSession;
  }
  if(showRules)rules(game.mode);
+ scheduleBotVisit();
 }
 function scoreDigit(value){
  const focused=document.activeElement?.getAttribute('data-score-digit');
@@ -353,7 +411,7 @@ function dartboardSvg(){
  return `<svg class="scoring-board" viewBox="0 0 480 480" role="group" aria-label="${t("Dartboard. Choose single, double, triple or bull")}"><circle cx="240" cy="240" r="239" fill="#131c30"/>${order.map((n,i)=>{const center=-90+i*18;return [[22,113,1],[113,126,3],[126,188,1],[188,203,2]].map(([inside,outside,m])=>`<path id="board-${n}-${inside}" d="${wedge(inside,outside,center-9,center+9)}" fill="${m===1?(i%2?'#edf1f7':'#293449'):(i%2?'#e0716c':'#597eca')}" stroke="#a9b6cc" stroke-width=".6" data-board-n="${n}" data-board-m="${m}" role="button" tabindex="0" aria-label="${t(m===3?'Triple':m===2?'Double':'Single')} ${n}"><title>${t(m===3?'Triple':m===2?'Double':'Single')} ${n} · ${n*m} ${t("points")}</title></path>`).join('')+`<text x="${xy(222,center)[0]}" y="${xy(222,center)[1]}" text-anchor="middle" dominant-baseline="central" fill="#f7f9fd" font-size="18" pointer-events="none">${n}</text>`;}).join('')}<circle id="board-outer-bull" cx="240" cy="240" r="22" fill="#597eca" stroke="#a9b6cc" data-board-n="25" data-board-m="1" role="button" tabindex="0" aria-label="Bull 25"><title>Bull · 25 ${t("points")}</title></circle><circle id="board-inner-bull" cx="240" cy="240" r="10" fill="#e0716c" stroke="#a9b6cc" data-board-n="25" data-board-m="2" role="button" tabindex="0" aria-label="${t('Bullseye')} 50"><title>${t('Bullseye')} · 50 ${t("points")}</title></circle></svg>`;
 }
 function calculator(){
- if(game.winner!==null)return;
+ if(game.winner!==null||isBotTurn(game))return;
  const dialog=document.createElement('dialog');dialog.className='calculator-dialog';app.append(dialog);
  const preferredRow=isExtendedCricket(game)?cricketTargets(game).find(row=>(game.players[game.active].marks[row]||0)<3):'number';
  let draft=game,draftHistory=[],method='board',numeric={digits:'',addends:[]},lastHit='',error='',finalChoice='',dartsUsed=3,credit=['double','triple'].includes(preferredRow)?preferredRow:'number';
@@ -484,7 +542,7 @@ function languageSettings(){
 }
 
 function about(){
- const dialog=document.createElement('dialog');dialog.innerHTML=`<div class="dialog-heading"><h2>Oche Club</h2><button class="secondary" id="close-about" aria-label="${t("Close")}">✕</button></div><p class="eyebrow about-version">VERSION 1.0.35 · ${t("PLAY AT THE SAME BOARD")}</p><h3>${t("Your game stays with you")}</h3><p>${t("No ads, accounts, subscriptions or in-app purchases. Games and names stay on this device. The app sends us no information and uses no analytics or advertising tools.")}</p><h3>${t("Privacy and your data")}</h3><p>${t("Player names, your current game, undo history and completed matches are stored on this device. Do not use sensitive information as player names. Data is not synced to other devices. Delete it below or clear the app’s storage in Android settings. Uninstalling also removes the app’s local data.")}</p><p id="privacy-error" role="alert"></p><button class="secondary" id="clear-data">${t("Delete all saved data")}</button><p class="muted">${t("Local rules vary. See the rulebook for the variants we use. Barlow Condensed and DM Sans are used under the SIL Open Font License.")}</p>`;
+ const dialog=document.createElement('dialog');dialog.innerHTML=`<div class="dialog-heading"><h2>Oche Club</h2><button class="secondary" id="close-about" aria-label="${t("Close")}">✕</button></div><p class="eyebrow about-version">VERSION 1.0.36 · ${t("PLAY AT THE SAME BOARD")}</p><h3>${t("Your game stays with you")}</h3><p>${t("No ads, accounts, subscriptions or in-app purchases. Games and names stay on this device. The app sends us no information and uses no analytics or advertising tools.")}</p><h3>${t("Privacy and your data")}</h3><p>${t("Player names, your current game, undo history and completed matches are stored on this device. Do not use sensitive information as player names. Data is not synced to other devices. Delete it below or clear the app’s storage in Android settings. Uninstalling also removes the app’s local data.")}</p><p id="privacy-error" role="alert"></p><button class="secondary" id="clear-data">${t("Delete all saved data")}</button><p class="muted">${t("Local rules vary. See the rulebook for the variants we use. Barlow Condensed and DM Sans are used under the SIL Open Font License.")}</p>`;
  app.append(dialog);dialog.showModal();dialog.querySelector('#close-about').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();dialog.querySelector('#clear-data').onclick=()=>confirmAction({title:t('Delete saved data?'),description:t('This removes the saved game, player names, undo history and match history from this device.'),accept:t('Delete data'),cancel:t('Keep data'),destructive:true,onConfirm:()=>{if(!commitState(null,[],[]))return false;dialog.close();landing();return true;}});
 }
 window.ocheClubBack=()=>{const d=[...document.querySelectorAll('dialog[open]')].at(-1);if(d){d.close();return true;}if(screen==='setup'){landing();return true;}if(screen==='home'&&continuingGroup){returnToMatch();return true;}if(typeof window.OcheApp?.close==='function'){confirmCloseApp();return true;}return false;};

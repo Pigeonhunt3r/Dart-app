@@ -1,15 +1,12 @@
-# Oche Club Preview 2 · 1.0.35
+# Oche Club Preview 2 · 1.0.36
 
-This release improves match history after a second audit of all 12 games and 25 rulesets.
+Select **Play against the bot** in any game's setup and enter your name. The bot takes its own turns offline using randomized hits and misses. You can see its darts after each turn and keep the same opponent when you rematch or switch games.
 
-- Undoing a win restores the oldest result it displaced when history was full, even after reopening the app.
-- A valid finished game from an older save still appears in history if part of its Undo stack is damaged.
-- If saving an older result temporarily fails, the app retries when you switch modes or end the session.
-- Clear match history keeps the current scoreboard and removes completed results, including any result pending after a failed save.
+Shuffle starter can pick you or the bot to start. Undo takes you back to your last action, including the bot's reply when it has already played.
 
-This version updates **Oche Club Preview 2** version 1.0.34 in place and keeps its saved games and match history. The original Oche Club Preview can stay installed alongside it.
+This version updates **Oche Club Preview 2** version 1.0.35 in place and keeps its saved games and match history. The original Oche Club Preview can stay installed alongside it.
 
-- **OcheClub-1.0.35-preview.apk** is the signed Android Preview for Android 8.0+ with an updated Android System WebView. The package ID is `dk.pigeonarmy.ocheclub.preview2` and the version code is **37**.
+- **OcheClub-1.0.36-preview.apk** is the signed Android Preview for Android 8.0+ with an updated Android System WebView. The package ID is `dk.pigeonarmy.ocheclub.preview2` and the version code is **38**.
 - **OcheClub-web.zip** is the installable web app. Host it over HTTPS for installation through an Android browser or Safari’s Add to Home Screen on iPhone.
 - **BUILD_INFO.json and SHA256SUMS.txt** identify the source, public signing certificate, and checksums.
 

@@ -1,16 +1,16 @@
 {
   "name": "oche-club",
-  "version": "1.0.35",
+  "version": "1.0.36",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "check": "node --check src/app.js && node --check src/i18n.js && node --check src/match-history.js && node --check src/storage.js && node --check src/state-validation.js && node --check src/engine.js && node --check src/guidance.js && node --check server.js && node --check service-worker.js && node --check scripts/export-web.mjs && node --check scripts/package-downloads.mjs && node --check scripts/android-smoke.mjs && node --check scripts/record-release-proof.mjs && node --check scripts/record-ci-failure.mjs && bash -n scripts/prepare-emulator.sh",
+    "check": "node --check src/app.js && node --check src/i18n.js && node --check src/match-history.js && node --check src/storage.js && node --check src/state-validation.js && node --check src/engine.js && node --check src/bot.js && node --check src/guidance.js && node --check server.js && node --check service-worker.js && node --check scripts/export-web.mjs && node --check scripts/package-downloads.mjs && node --check scripts/android-smoke.mjs && node --check scripts/record-release-proof.mjs && node --check scripts/record-ci-failure.mjs && bash -n scripts/prepare-emulator.sh",
     "build:web": "node scripts/export-web.mjs",
     "android:debug": "bash scripts/android.sh assembleDebug",
     "android:release": "bash scripts/android.sh assembleRelease bundleRelease",
-    "test:browser": "node e2e/browser.mjs && node e2e/languages.mjs && node e2e/storage.mjs && node e2e/session.mjs && node e2e/variants.mjs && node e2e/visit.mjs && node e2e/dialogs.mjs && node e2e/averages.mjs && node e2e/history.mjs && node e2e/halve-hits.mjs && node e2e/cricket-winners.mjs && node e2e/outcomes.mjs",
+    "test:browser": "node e2e/browser.mjs && node e2e/languages.mjs && node e2e/storage.mjs && node e2e/session.mjs && node e2e/variants.mjs && node e2e/visit.mjs && node e2e/dialogs.mjs && node e2e/averages.mjs && node e2e/history.mjs && node e2e/halve-hits.mjs && node e2e/cricket-winners.mjs && node e2e/outcomes.mjs && node e2e/bot.mjs",
     "package:downloads": "node scripts/package-downloads.mjs",
     "test:android": "node scripts/android-smoke.mjs"
   },
