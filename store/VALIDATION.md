@@ -1,5 +1,15 @@
 # Validation record
 
+## Preview 1.0.37 bot difficulty
+
+Each of the four levels completes all 25 rulesets against a player who misses every dart. The tests check saved games, Undo snapshots, final results and winning finishes. Over 500 seeded visits per level in Count Up and Around the Doubles, each step up scores more points, misses less often and hits more target doubles.
+
+In 250 simulated 501 double-out games per level, the mean of the per-game three-dart averages was 29.8 for Easy, 50.8 for Medium, 72.3 for Hard and 97.9 for Expert. Individual games vary.
+
+With identical random inputs, Medium matched the 1.0.36 bot on all 5,861 visits in 480 games. The setup controls fit 11 viewport widths from 320 to 1,366 pixels in all six languages. An upgrade from the 1.0.36 web ZIP preserved a finished bot match and its history, then played Count Up offline on Expert.
+
+The mobile browser test checks level selection, save recovery, Undo, rematches, changing games, an offline finish from a legacy save, searching history by level and switching back to human play. The signed Android upgrade test opens a bot result from 1.0.36 at Medium. The native Count Up test selects Expert, restarts the app and checks the level after Undo.
+
 ## Preview 1.0.36 bot opponent
 
 Deterministic simulations finish legal bot matches across all 25 rulesets and verify the saved winner and finish. The mobile browser suite covers named setup, shuffled starter, randomized visits, failed-save retry, Undo, reload, rematch, switching games with the bot, and a bot checkout recorded in match history while offline.

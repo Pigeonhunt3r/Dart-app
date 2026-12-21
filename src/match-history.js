@@ -1,4 +1,5 @@
 import {MODES,ROUND_LIMITS} from './engine.js';
+import {botDifficulty} from './bot.js';
 
 export const MAX_MATCHES=200;
 const modes=new Set(MODES.map(mode=>mode.id));
@@ -37,8 +38,10 @@ function readFinish(finish,playerCount,mode){
 /** Keep final results, rather than a second copy of the game's Undo stack. */
 function result(game,id,completedAt,{imported=game.imported===true}={}){
  const winningFinish=readFinish(game.winningFinish,game.players.length,game.mode);
+ const difficulty=game.players.length===2?botDifficulty(game):null;
  return {
   id,completedAt,...(imported?{imported:true}:{}),mode:game.mode,options:structuredClone(game.options||{}),round:game.round,
+  ...(difficulty?{vsBot:true,botDifficulty:difficulty}:{}),
   winner:[...game.winner],...(winningFinish?{winningFinish}:{}),
   players:game.players.map(player=>({
    name:player.name,score:player.score,marks:structuredClone(player.marks||{}),

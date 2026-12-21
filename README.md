@@ -22,7 +22,9 @@ npm test
 
 ## Games
 
-To play alone against an opponent, choose any game and select **Play against the bot** in setup. The bot takes its turns automatically and shows the darts it threw.
+To play solo, choose any game and select **Play against the bot** in setup. Pick **Easy**, **Medium**, **Hard** or **Expert**. Higher levels miss less often, aim for more triples and hit doubles more reliably. Medium is the default and plays like the original bot.
+
+The bot takes its turns automatically and shows the darts it threw. Its level appears beside its score and in match history. A rematch keeps the same level. Choose **Another mode with the same players** to carry the level into the next game or change it in setup.
 
 - **X01.** Play 301, 501, 701 or 1001 with double-out or straight-out. A bust cancels the whole turn. Live checkout suggestions show singles, doubles, triples and Bull combinations that fit the darts left.
 - **Cricket and Cut-throat Cricket.** Extended play adds Double and Triple to 15–20 and Bull. Classic play is also available. Closures, scoring and penalties follow the selected rules.
@@ -92,7 +94,7 @@ Every game card has an **ⓘ** rulebook with the aim, rules and an example. X01 
 
 ## GitHub builds and test downloads
 
-This repository contains the source, Gradle wrapper, fonts and licenses, tests and guides. The versioned Preview APK and web ZIP are available directly from GitHub in [downloads/v1.0.36-alpha.1](downloads/v1.0.36-alpha.1/).
+This repository contains the source, Gradle wrapper, fonts and licenses, tests and guides. The versioned Preview APK and web ZIP are available directly from GitHub in [downloads/v1.0.37-alpha.1](downloads/v1.0.37-alpha.1/).
 
 GitHub Actions builds and tests pushes to `main` and pull requests. A `v*-alpha.*` tag also triggers a GitHub prerelease with the APK, web ZIP and checksums when Actions and its token have the required permissions. Check the Actions run for build and publication status. The workflow publishes development downloads through GitHub.
 
@@ -101,7 +103,7 @@ After a local Android build, sign the Preview APK with the dedicated Preview 2 k
 
 ## Android installation and local storage
 
-**Oche Club Preview 2** (1.0.36, version code 38) uses the application ID `dk.pigeonarmy.ocheclub.preview2`. Updating from Preview 2 version 1.0.35 keeps saved games and match history. The original Preview, `dk.pigeonarmy.ocheclub.preview`, can stay installed alongside it with its own match history. The production application ID is `dk.pigeonarmy.ocheclub`.
+**Oche Club Preview 2** (1.0.37, version code 39) uses the application ID `dk.pigeonarmy.ocheclub.preview2`. Updating from Preview 2 version 1.0.36 keeps saved games and match history. The original Preview, `dk.pigeonarmy.ocheclub.preview`, can stay installed alongside it with its own match history. The production application ID is `dk.pigeonarmy.ocheclub`.
 
 The public Preview 2 signing certificate fingerprint is in `android/preview2-signing-cert.sha256`. Keep the private key and its backup outside Git, and use the same key for updates. Regular CI builds use a temporary debug key. Versioned downloads require the pinned Preview 2 certificate.
 

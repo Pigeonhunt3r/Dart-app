@@ -256,7 +256,8 @@ try{
  // Only the signed Preview release can replace the prior signed Preview in place.
  const previousPreview={
   'OcheClub-1.0.32-preview.apk':'downloads/v1.0.31-alpha.1/OcheClub-1.0.31-preview.apk',
-  'OcheClub-1.0.35-preview.apk':'downloads/v1.0.34-alpha.1/OcheClub-1.0.34-preview.apk'
+  'OcheClub-1.0.35-preview.apk':'downloads/v1.0.34-alpha.1/OcheClub-1.0.34-preview.apk',
+  'OcheClub-1.0.37-preview.apk':'downloads/v1.0.36-alpha.1/OcheClub-1.0.36-preview.apk'
  }[path.basename(apk)];
  let savedBeforeUpgrade;
  if(packageName==='dk.pigeonarmy.ocheclub.preview2'&&previousPreview){
@@ -264,7 +265,9 @@ try{
   assert.match(android('install','-r',path.resolve(previousPreview)),/Success/);
   launch();await connectWebView();
   await until(()=>cdp.evaluate("document.querySelectorAll('.game-card').length===12"),'Previous Preview did not open on the isolated emulator.');
-  await click('[data-mode="shanghai"]');await typePlayers(['Player 1','Player 2']);
+  await click('[data-mode="shanghai"]');
+  if(versionCode>=39){await click('#play-bot');await typePlayers(['Player 1']);}
+  else await typePlayers(['Player 1','Player 2']);
   await click('.start-button');await activeScore(0);
   for(const multiplier of [1,2,3])await hitDart(1,multiplier);
   await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner'))"),'Previous Preview failed to finish a real Shanghai match.');
@@ -288,13 +291,18 @@ try{
   stage='in-place Preview 2 upgrade';
   await until(()=>cdp.evaluate("Boolean(document.querySelector('.winner'))"),'The updated Preview must reopen the previous match result.');
   assert.equal(await cdp.evaluate('window.OcheGameStore.load()'),savedBeforeUpgrade,'Updating the APK must preserve the saved result and history.');
-  await click('#another-mode');
-  await waitForStarterDialog('The updated Preview must open the Bull picker immediately from the previous version’s match result.');
-  await click('#close-starter');
-  await until(()=>cdp.evaluate("!document.querySelector('.starter-dialog')"),'Closing the Bull chooser must return to the upgraded result.');
+  if(versionCode>=39){
+   assert.match(await cdp.evaluate("document.querySelector('.bot-level').textContent"),/Medium/);
+   console.log('Preview 2 upgrade passed with the prior bot result, history and original Medium difficulty.');
+  }else{
+   await click('#another-mode');
+   await waitForStarterDialog('The updated Preview must open the Bull picker immediately from the previous version’s match result.');
+   await click('#close-starter');
+   await until(()=>cdp.evaluate("!document.querySelector('.starter-dialog')"),'Closing the Bull chooser must return to the upgraded result.');
+   console.log('Preview 2 upgrade passed with the prior result and Bull chooser.');
+  }
   // Retract the test win and end the test game before running the fresh-session checks.
   await click('#undo');await click('#leave');await click('#confirm-accept');
-  console.log('Preview 2 upgrade passed: the prior match result survived and the new Bull chooser opened immediately.');
  }
  await until(()=>cdp.evaluate("document.querySelectorAll('.game-card').length===12"),'Android WebView did not render the 12 game cards.');
  if(tapInput){
@@ -899,12 +907,17 @@ try{
   stage='solo play against the bot';
   await click('[data-mode="countup"]');await click('#play-bot');await typePlayers(['Alex']);
   assert.equal(await cdp.evaluate("document.querySelectorAll('[name=player]:enabled').length"),1);
+  if(versionCode>=39){
+   assert.equal(await cdp.evaluate("document.querySelector('#bot-difficulty :checked').value"),'medium');
+   await click('#bot-difficulty input[value="expert"]');
+  }
   await click('.start-button');await hitDart(20);
   const before=await cdp.evaluate('JSON.parse(window.OcheGameStore.load())');
   await click('#next');
   await until(()=>cdp.evaluate("Boolean(document.querySelector('#bot-last-visit'))"),'The app must play and show the bot\'s turn automatically.');
   const completed=await cdp.evaluate('JSON.parse(window.OcheGameStore.load())');
   assert.equal(completed.game.vsBot,true);
+  if(versionCode>=39)assert.equal(completed.game.botDifficulty,'expert');
   assert.equal(completed.game.active,0);
   assert.equal(completed.game.players[0].score,20);
   assert.equal(completed.game.lastBotVisit.darts.length,3);
@@ -915,6 +928,10 @@ try{
   assert.deepEqual(await cdp.evaluate('JSON.parse(window.OcheGameStore.load())'),completed);
   await click('#undo');
   assert.deepEqual(await cdp.evaluate('JSON.parse(window.OcheGameStore.load())'),before);
+  if(versionCode>=39){
+   assert.match(await cdp.evaluate("document.querySelector('.bot-level').textContent"),/Expert/);
+   console.log('Native bot difficulty passed with Expert selected, restored and kept through Undo.');
+  }
   console.log('Native bot play passed: one human name, automated visit with three real darts, return to the human, process-death persistence and Undo.');
  }
  console.log('Native Android smoke passed: install, same-key reinstall, launch, 12-game UI, dartboard Done, undo, numeric score, repeated-tap exact dart entry and process-death persistence.');

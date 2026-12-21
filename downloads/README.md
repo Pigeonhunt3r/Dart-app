@@ -1,22 +1,22 @@
 # Oche Club Preview downloads
 
-**Oche Club Preview 2 · 1.0.36**
+**Oche Club Preview 2 · 1.0.37**
 
-- [Download Android Preview APK](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.36-alpha.1/OcheClub-1.0.36-preview.apk)
-- [Download web ZIP](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.36-alpha.1/OcheClub-web.zip)
-- [Checksums](v1.0.36-alpha.1/SHA256SUMS.txt)
-- [Build identity and public signing-certificate fingerprint](v1.0.36-alpha.1/BUILD_INFO.json)
+- [Download Android Preview APK](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.37-alpha.1/OcheClub-1.0.37-preview.apk)
+- [Download web ZIP](https://github.com/Pigeonhunt3r/Dart-app/raw/refs/heads/main/downloads/v1.0.37-alpha.1/OcheClub-web.zip)
+- [Checksums](v1.0.37-alpha.1/SHA256SUMS.txt)
+- [Build identity and public signing-certificate fingerprint](v1.0.37-alpha.1/BUILD_INFO.json)
 - [Test-release notes](../store/TEST_RELEASE.md)
 
-**Oche Club Preview 2** uses Android package ID `dk.pigeonarmy.ocheclub.preview2`. Updating from Preview 2 version 1.0.35 keeps its saved games and history. The original Preview can stay installed alongside it with its own match history.
+**Oche Club Preview 2** uses Android package ID `dk.pigeonarmy.ocheclub.preview2`. Updating from Preview 2 version 1.0.36 keeps its saved games and history. The original Preview can stay installed alongside it with its own match history.
 
-Earlier downloads include [Preview 2 version 1.0.35](v1.0.35-alpha.1/), [version 1.0.34](v1.0.34-alpha.1/), [version 1.0.33](v1.0.33-alpha.1/), [version 1.0.32](v1.0.32-alpha.1/), [version 1.0.31](v1.0.31-alpha.1/), [version 1.0.30](v1.0.30-alpha.1/), [version 1.0.29](v1.0.29-alpha.1/), [version 1.0.28](v1.0.28-alpha.1/), and [the original Preview 1.0.27](v1.0.27-alpha.2/).
+Earlier downloads include [Preview 2 version 1.0.36](v1.0.36-alpha.1/), [version 1.0.35](v1.0.35-alpha.1/), [version 1.0.34](v1.0.34-alpha.1/), [version 1.0.33](v1.0.33-alpha.1/), [version 1.0.32](v1.0.32-alpha.1/), [version 1.0.31](v1.0.31-alpha.1/), [version 1.0.30](v1.0.30-alpha.1/), [version 1.0.29](v1.0.29-alpha.1/), [version 1.0.28](v1.0.28-alpha.1/), and [the original Preview 1.0.27](v1.0.27-alpha.2/).
 
 The APK is a debug development build for personal testing. The versioned APK is the canonical download; the release workflow copies its exact bytes and checks its certificate, hashes and current app assets instead of publishing a fresh random-key CI build. Native installation, scoring and immediate process-death persistence checks on Android 15 and 16 must pass before an alpha release is published. Signing keys are never included in Git.
 
 The web ZIP needs HTTPS hosting before browser installation on Android or Safari → Add to Home Screen on iPhone. A native iPhone application is a later milestone.
 
-[GitHub test release](https://github.com/Pigeonhunt3r/Dart-app/releases/tag/v1.0.36-alpha.1) · [Build and native-install results](https://github.com/Pigeonhunt3r/Dart-app/actions)
+[GitHub test release](https://github.com/Pigeonhunt3r/Dart-app/releases/tag/v1.0.37-alpha.1) · [Build and native-install results](https://github.com/Pigeonhunt3r/Dart-app/actions)
 
 Version 1.0.2 added acknowledged Android disk saves so the latest score survives an abrupt process stop. The generic Samsung fresh-install error has not yet been reproduced on the user’s phone; no existing-install signature conflict is assumed.
 
@@ -92,3 +92,5 @@ Version 1.0.34 fixes scoring and feedback issues found while simulating all 12 g
 Version 1.0.35 restores the oldest result when Undo retracts a win at the 200-match limit. It also recovers valid completed games from older saves with damaged Undo data, retries saving those results before leaving the game, and honors Clear match history after a failed save.
 
 Version 1.0.36 adds an offline bot opponent to every game. Choose **Play against the bot** in setup to play with one human name.
+
+Version 1.0.37 adds **Easy, Medium, Hard and Expert** bot opponents to all 12 games. Medium plays like the original bot. Rematches keep your level, and new bot results show it in match history.
